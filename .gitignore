@@ -1,0 +1,37 @@
+# 安装依赖与构建产物
+node_modules/
+dist/
+build/
+
+# Python 环境、缓存与测试输出
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.venv/
+venv/
+
+# 私人配置与业务数据；保留无密钥的示例配置
+.env
+.env.*
+!.env.example
+data/
+*.sqlite*
+*.db
+*.db-*
+*.pem
+*.key
+
+# 交接压缩包、日志与本机编辑器文件
+*.zip
+*.tar
+*.tar.gz
+*.tgz
+*.log
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
