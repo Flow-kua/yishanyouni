@@ -27,7 +27,7 @@ def create(body: OutfitCreate, request: Request, idempotency_key: Annotated[str,
         db.execute("INSERT INTO outfits VALUES (?,?,?,?,?,?)", (oid, OWNER, body.style, timestamp, idempotency_key, digest))
         for position, c in enumerate(clothes):
             db.execute("INSERT INTO outfit_items VALUES (?,?,?,?,?,?,?)", (oid, c["id"], c["name"], c["category"], c["color"], c["image_ref"], position))
-        db.execute("INSERT INTO stories VALUES (?,?,?,?,?,?,?,?)", (sid, OWNER, oid, "", "", timestamp[:10], timestamp, timestamp))
+        db.execute("INSERT INTO stories (id, owner_id, outfit_id, title, content, date, created_at, updated_at, card_image_ref) VALUES (?,?,?,?,?,?,?,?,?)", (sid, OWNER, oid, "", "", timestamp[:10], timestamp, timestamp, None))
         return ok(outfit_view(db, oid), "穿搭与空白故事已保存")
 
 
