@@ -4,12 +4,30 @@ from typing import Annotated, Generic, Literal, TypeVar
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
 
 Category = Literal["上衣", "裤子", "鞋", "帽子", "外套", "配饰", "其他"]
+Material = Literal["棉", "牛仔", "羊毛", "丝绸", "皮革", "合成纤维", "针织", "亚麻", "麻", "羽绒", "其他"]
+Pattern = Literal["纯色", "条纹", "格纹", "印花", "拼接", "波点", "字母", "Logo", "刺绣", "其他"]
+StyleTag = Literal["休闲", "通勤", "运动", "街头", "正式", "复古", "甜美", "极简", "国风", "民族", "学院"]
+SeasonTag = Literal["春", "夏", "秋", "冬"]
+OccasionTag = Literal["日常", "通勤", "约会", "运动", "正式", "度假", "户外"]
+Fit = Literal["修身", "合身", "宽松", "廓形", "直筒", "阔腿", "其他"]
+ColorGroup = Literal["黑", "白", "灰", "红", "橙", "黄", "绿", "蓝", "紫", "棕", "粉", "多色"]
 Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
 Identifier = Annotated[str, StringConstraints(pattern=r"^[a-f0-9]{32}$")]
 
 
 class Input(BaseModel):
     model_config = ConfigDict(extra="forbid")
+
+
+class AvatarConfigPut(Input):
+    config: dict
+
+
+class AvatarConfigOut(BaseModel):
+    id: str
+    owner_id: str
+    config: dict
+    updated_at: str
 
 
 T = TypeVar("T")
@@ -42,6 +60,13 @@ class ClothingOut(BaseModel):
     image_url: str
     recognition_status: str
     recognition_provider: str
+    material: Material | None = None
+    pattern: Pattern | None = None
+    style: list[StyleTag] | None = None
+    season: list[SeasonTag] | None = None
+    occasion: list[OccasionTag] | None = None
+    fit: Fit | None = None
+    color_group: ColorGroup | None = None
     created_at: str
     updated_at: str
     deleted_at: str | None = None
@@ -51,6 +76,13 @@ class Suggestions(BaseModel):
     name: str
     category: Category
     color: str
+    material: Material | None = None
+    pattern: Pattern | None = None
+    style: list[StyleTag] | None = None
+    season: list[SeasonTag] | None = None
+    occasion: list[OccasionTag] | None = None
+    fit: Fit | None = None
+    color_group: ColorGroup | None = None
     notice: str | None = None
 
 
@@ -71,6 +103,23 @@ class StoryOut(BaseModel):
     title: str
     content: str
     date: str
+    card_image_ref: str | None = None
+    created_at: str
+    updated_at: str
+
+
+class StoryGenerationOut(BaseModel):
+    id: str
+    owner_id: str
+    story_id: str
+    status: Literal["pending", "processing", "succeeded", "failed"]
+    provider: str
+    is_mock: bool
+    title: str | None = None
+    content: str | None = None
+    card_image_ref: str | None = None
+    card_image_url: str | None = None
+    error: str | None = None
     created_at: str
     updated_at: str
 
@@ -146,12 +195,26 @@ class ClothingCreate(Input):
     name: Text
     category: Category
     color: Text
+    material: Material | None = None
+    pattern: Pattern | None = None
+    style: list[StyleTag] | None = None
+    season: list[SeasonTag] | None = None
+    occasion: list[OccasionTag] | None = None
+    fit: Fit | None = None
+    color_group: ColorGroup | None = None
 
 
 class ClothingPatch(Input):
     name: Text | None = None
     category: Category | None = None
     color: Text | None = None
+    material: Material | None = None
+    pattern: Pattern | None = None
+    style: list[StyleTag] | None = None
+    season: list[SeasonTag] | None = None
+    occasion: list[OccasionTag] | None = None
+    fit: Fit | None = None
+    color_group: ColorGroup | None = None
 
     @field_validator("name", "category", "color", mode="before")
     @classmethod
@@ -181,6 +244,10 @@ class StoryPatch(Input):
     title: str = Field(max_length=120)
     content: str = Field(max_length=10000)
     date: date
+
+
+class StoryAdoptIn(Input):
+    generation_id: Identifier
 
 
 class TryOnCreate(Input):

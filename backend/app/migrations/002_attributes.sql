@@ -1,0 +1,7 @@
+ALTER TABLE clothes ADD COLUMN material TEXT;
+ALTER TABLE clothes ADD COLUMN pattern TEXT;
+ALTER TABLE clothes ADD COLUMN style TEXT;
+ALTER TABLE clothes ADD COLUMN season TEXT;
+ALTER TABLE clothes ADD COLUMN occasion TEXT;
+ALTER TABLE clothes ADD COLUMN fit TEXT;
+ALTER TABLE stories ADD COLUMN card_image_ref TEXT REFERENCES media(id);
