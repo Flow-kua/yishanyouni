@@ -42,3 +42,4 @@ def initialize(settings):
                 db.rollback()
                 raise
         db.execute("UPDATE tryon_tasks SET status='failed', error='服务重启中断了任务，请重试', updated_at=? WHERE status IN ('pending','processing')", (now(),))
+        db.execute("UPDATE story_generations SET status='failed', error='服务重启中断了生成，请重试', updated_at=? WHERE status IN ('pending','processing')", (now(),))
