@@ -1,0 +1,184 @@
+from concurrent.futures import ThreadPoolExecutor
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app.db import connect, now, uid
+from app.main import create_app
+from conftest import garment, image_bytes, outfit, upload
+
+
+def test_upload_manual_confirmation_and_draft_recovery(client):
+    draft = upload(client)
+    assert draft["is_mock"] and draft["provider"] == "mock"
+    assert "没有分析图片" in draft["suggestions"]["notice"]
+    assert client.get("/api/clothes").json()["data"] == []
+    assert client.get("/api/clothes/drafts").json()["data"][0]["image_ref"] == draft["image_ref"]
+    response = client.post("/api/clothes", json={"image_ref": draft["image_ref"], "name": "白色上衣", "category": "上衣", "color": "白色"})
+    assert response.status_code == 201
+    assert client.get("/api/clothes/drafts").json()["data"] == []
+    assert client.get(response.json()["data"]["image_url"]).headers["content-type"] == "image/jpeg"
+    assert client.post("/api/clothes", json={"image_ref": draft["image_ref"], "name": "重复", "category": "其他", "color": "白"}).status_code == 409
+
+
+@pytest.mark.parametrize("mime,content", [("text/plain", b"hello"), ("image/png", b"not a png"), ("image/jpeg", image_bytes()), ("image/svg+xml", b"<svg/>")])
+def test_invalid_file_rejected_without_draft(client, mime, content):
+    response = client.post("/api/clothes/recognitions", files={"file": ("wrong", content, mime)})
+    assert response.status_code == 415
+    assert response.json()["error"]["code"] == "INVALID_IMAGE"
+    assert client.get("/api/clothes/drafts").json()["data"] == []
+
+
+def test_large_file_rejected(client, settings):
+    response = client.post("/api/clothes/recognitions", files={"file": ("large.png", b"0" * (settings.max_upload_mb * 1024 * 1024 + 1), "image/png")})
+    assert response.status_code == 413
+
+
+def test_recognition_failure_can_retry_and_save_manually(client):
+    adapter = client.app.state.providers["recognition"]
+    adapter.fail = True
+    draft = upload(client)
+    assert draft["status"] == "failed" and draft["error"]
+    adapter.fail = False
+    retried = client.post("/api/clothes/recognitions", data={"image_ref": draft["image_ref"]}).json()["data"]
+    assert retried["status"] == "succeeded"
+    adapter.fail = True
+    assert garment(client)["recognition_status"] == "failed"
+
+
+def test_clothes_filter_edit_and_null_validation(client):
+    c = garment(client)
+    assert len(client.get("/api/clothes?category=上衣").json()["data"]) == 1
+    assert client.get("/api/clothes?category=鞋").json()["data"] == []
+    assert client.patch(f'/api/clothes/{c["id"]}', json={"name": "修改名称", "category": "外套"}).json()["data"]["name"] == "修改名称"
+    assert client.patch(f'/api/clothes/{c["id"]}', json={"name": None}).status_code == 422
+    assert client.patch(f'/api/clothes/{c["id"]}', json={"name": "  "}).status_code == 422
+    assert client.get("/api/clothes?category=非法").status_code == 422
+
+
+def test_outfit_idempotency_including_concurrent_requests(client):
+    ids = [garment(client)["id"], garment(client, "牛仔裤", "裤子")["id"]]
+    def submit(_):
+        return client.post("/api/outfits", json={"clothing_ids": ids}, headers={"Idempotency-Key": "concurrent-key-01"})
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        responses = list(pool.map(submit, range(4)))
+    assert all(r.status_code == 201 for r in responses)
+    assert len({r.json()["data"]["id"] for r in responses}) == 1
+    assert len(client.get("/api/outfits").json()["data"]) == 1
+    assert len(client.get("/api/stories").json()["data"]) == 1
+    assert client.post("/api/outfits", json={"clothing_ids": ids[:1]}, headers={"Idempotency-Key": "concurrent-key-01"}).status_code == 409
+
+
+def test_invalid_selection_is_atomic(client):
+    c = garment(client)
+    for ids in ([], [c["id"], c["id"]], [c["id"], uid()]):
+        r = client.post("/api/outfits", json={"clothing_ids": ids}, headers={"Idempotency-Key": "invalid-key-01"})
+        assert r.status_code in (404, 422)
+    assert client.get("/api/outfits").json()["data"] == []
+    assert client.get("/api/stories").json()["data"] == []
+    assert client.post("/api/outfits", json={"clothing_ids": [c["id"]]}).status_code == 422
+
+
+def test_soft_deletion_preserves_snapshot_and_story(client):
+    c = garment(client, "原始白衬衫")
+    o = outfit(client, [c["id"]])
+    client.patch(f'/api/clothes/{c["id"]}', json={"name": "后来改名"})
+    client.delete(f'/api/clothes/{c["id"]}')
+    assert client.get("/api/clothes").json()["data"] == []
+    saved = client.get(f'/api/outfits/{o["id"]}').json()["data"]
+    assert saved["items"][0]["name"] == "原始白衬衫"
+    assert saved["items"][0]["deleted_at"] and saved["story"]
+    assert client.get(saved["items"][0]["image_url"]).status_code == 200
+    assert client.get(f'/api/clothes/{c["id"]}/outfits').json()["data"][0]["id"] == o["id"]
+    assert client.post("/api/outfits", json={"clothing_ids": [c["id"]]}, headers={"Idempotency-Key": "new-after-delete"}).status_code == 404
+
+
+def test_story_empty_edit_delete_and_recreate(client):
+    o = outfit(client)
+    sid = o["story"]["id"]
+    assert o["story"]["title"] == "" and o["story"]["content"] == ""
+    patch = {"title": "周末看展", "content": "这一天有好天气。", "date": "2026-12-02"}
+    assert client.patch(f"/api/stories/{sid}", json=patch).status_code == 200
+    assert client.get(f"/api/stories/{sid}").json()["data"]["content"] == patch["content"]
+    assert client.post("/api/stories", json={"outfit_id": o["id"]}).status_code == 409
+    assert client.delete(f"/api/stories/{sid}").status_code == 200
+    assert client.get(f'/api/outfits/{o["id"]}').json()["data"]["story"] is None
+    assert client.post("/api/stories", json={"outfit_id": o["id"]}).status_code == 201
+    assert client.get(f'/api/outfits/{o["id"]}').status_code == 200
+
+
+def test_tryon_failure_retry_keeps_business_data(client):
+    o = outfit(client)
+    adapter = client.app.state.providers["tryon"]
+    adapter.fail = True
+    tid = client.post("/api/tryon/tasks", json={"outfit_id": o["id"]}).json()["data"]["id"]
+    assert client.get(f"/api/tryon/tasks/{tid}").json()["data"]["status"] == "failed"
+    assert client.get(f'/api/outfits/{o["id"]}').json()["data"]["story"]["id"] == o["story"]["id"]
+    adapter.fail = False
+    next_id = client.post("/api/tryon/tasks", json={"outfit_id": o["id"]}).json()["data"]["id"]
+    result = client.get(f"/api/tryon/tasks/{next_id}").json()["data"]
+    assert next_id != tid and result["status"] == "succeeded" and result["is_mock"]
+    assert client.get(result["result_url"]).headers["content-type"] == "image/png"
+
+
+def test_assistant_context_selection_and_clear(client):
+    ids = [garment(client)["id"], garment(client, "裤子", "裤子")["id"]]
+    response = client.post("/api/stylist/recommend", json={"text": "周末散步", "selected_ids": ids[:1]}).json()["data"]
+    assert response["is_mock"] and response["sources"] == [] and ids[0] in response["clothing_ids"]
+    sid = response["session_id"]
+    chat = client.post("/api/stylist/chat", json={"text": "想更轻松一些", "selected_ids": ids, "session_id": sid}).json()["data"]
+    assert "周末散步" in chat["content"]
+    assert len(client.get(f"/api/stylist/sessions/{sid}").json()["data"]["messages"]) == 4
+    assert client.delete(f"/api/stylist/sessions/{sid}/messages").status_code == 200
+    assert client.get(f"/api/stylist/sessions/{sid}").json()["data"]["messages"] == []
+    assert len(client.get("/api/clothes").json()["data"]) == 2
+    client.delete(f"/api/clothes/{ids[0]}")
+    assert client.post("/api/stylist/chat", json={"text": "看看这套", "selected_ids": ids}).status_code == 422
+
+
+def test_invalid_provider_recommendation_and_timeout(client):
+    garment(client)
+    provider = client.app.state.providers["stylist"]
+    provider.respond = lambda *args: {"clothing_ids": [uid()], "content": "错误建议"}
+    assert client.post("/api/stylist/recommend", json={"text": "散步"}).status_code == 502
+    def timeout(*args):
+        raise TimeoutError("内部错误不应返回给用户")
+    provider.respond = timeout
+    response = client.post("/api/stylist/chat", json={"text": "散步"})
+    assert response.status_code == 504
+    assert "内部错误" not in response.text
+
+
+def test_owner_boundary_and_controlled_media(client, settings):
+    foreign = uid()
+    with connect(settings) as db:
+        db.execute("INSERT INTO users VALUES ('other-user','test')")
+        db.execute("INSERT INTO media VALUES (?,?,?,?,?,?,?)", (foreign, "other-user", "private.jpg", "image/jpeg", now(), None, 0))
+    assert client.get(f"/api/media/{foreign}").status_code == 404
+    assert client.post("/api/clothes", json={"image_ref": foreign, "name": "他人的图片", "color": "白", "category": "其他"}).status_code == 404
+    assert client.get("/api/media/..%2F..%2Fetc%2Fpasswd").status_code == 404
+    assert client.get("/api/not-a-route").status_code == 404
+
+
+def test_restart_persistence_and_interrupted_task_recovery(client, settings):
+    c = garment(client)
+    o = outfit(client, [c["id"]])
+    client.patch(f'/api/stories/{o["story"]["id"]}', json={"title": "重启记忆", "content": "依然存在", "date": "2026-12-02"})
+    tid = uid()
+    with connect(settings) as db:
+        db.execute("INSERT INTO tryon_tasks VALUES (?,?,?,?,?,?,?,?,?,?)", (tid, "local-demo", o["id"], "processing", "mock", 1, None, None, now(), now()))
+    with TestClient(create_app(settings)) as restarted:
+        assert restarted.get("/api/clothes").json()["data"][0]["id"] == c["id"]
+        assert restarted.get(c["image_url"]).status_code == 200
+        assert restarted.get(f'/api/outfits/{o["id"]}').json()["data"]["story"]["content"] == "依然存在"
+        assert restarted.get(f"/api/tryon/tasks/{tid}").json()["data"]["status"] == "failed"
+        with connect(settings) as db:
+            assert db.execute("PRAGMA foreign_keys").fetchone()[0] == 1
+            assert db.execute("PRAGMA foreign_key_check").fetchall() == []
+
+
+def test_openapi_and_local_mode(client):
+    assert client.get("/docs").status_code == 200
+    paths = client.get("/openapi.json").json()["paths"]
+    assert "/api/outfits" in paths and "/api/clothes/recognitions" in paths
+    assert client.get("/api/health").json()["data"]["mode"] == "local-single-user"
