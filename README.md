@@ -123,6 +123,7 @@ YISHAN_DATA_DIR=/你选择的本地数据目录 bash scripts/start.sh
 | `YISHAN_MAX_UPLOAD_MB` | `8` | 允许 1–20 MB，前端读取后端值 |
 | `YISHAN_CHAT_ROUNDS` | `5` | 默认上下文轮数，允许 1–20 |
 | `YISHAN_*_PROVIDER` | `mock` | 识别、助手、试衣目前只注册 Mock |
+| `YISHAN_STORY_PROVIDER` | `mock` | 故事生成 provider，默认 mock；真实适配器由 A 交付后注册 |
 | `YISHAN_MOCK_RECOGNITION_FAIL` | `0` | `1` 时模拟识别失败，仍可手填 |
 | `YISHAN_MOCK_TRYON_FAIL` | `0` | `1` 时模拟试衣失败，允许重试 |
 
