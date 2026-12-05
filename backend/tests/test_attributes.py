@@ -1,9 +1,31 @@
+import json
+
 import pytest
 
+from app.adapters.glm_stylist import GlmStylist
 from conftest import garment, outfit, upload
 
 
 EXTENDED_FIELDS = ("material", "pattern", "style", "season", "occasion", "fit", "color_group")
+
+
+def test_glm_recommendation_accepts_partial_wardrobe_attributes(client, monkeypatch):
+    clothing_id = garment(client)["id"]
+    assert client.patch(f"/api/clothes/{clothing_id}", json={"style": ["休闲"]}).status_code == 200
+    provider = GlmStylist("offline-test")
+    prompts = []
+
+    def generate(_system, prompt):
+        prompts.append(prompt)
+        return json.dumps({"content": "适合散步", "clothing_ids": [clothing_id], "reason": "休闲", "style": "休闲"})
+
+    monkeypatch.setattr(provider, "_glm_call", generate)
+    monkeypatch.setitem(client.app.state.providers, "stylist", provider)
+    result = client.post("/api/stylist/recommend", json={"text": "周末散步", "selected_ids": [clothing_id]})
+
+    assert result.status_code == 200, result.text
+    assert result.json()["data"]["clothing_ids"] == [clothing_id]
+    assert "·休闲）" in prompts[0]
 
 
 def test_extended_attributes_round_trip_and_basic_defaults(client):

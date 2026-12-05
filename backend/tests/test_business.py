@@ -1,9 +1,13 @@
+import json
 from concurrent.futures import ThreadPoolExecutor
+from io import BytesIO
 
 import pytest
 from fastapi.testclient import TestClient
 
+from app.adapters.ali_tryon import AliTryon
 from app.db import connect, now, uid
+from app.config import Settings
 from app.main import create_app
 from conftest import garment, image_bytes, outfit, upload
 
@@ -119,6 +123,50 @@ def test_tryon_failure_retry_keeps_business_data(client):
     result = client.get(f"/api/tryon/tasks/{next_id}").json()["data"]
     assert next_id != tid and result["status"] == "succeeded" and result["is_mock"]
     assert client.get(result["result_url"]).headers["content-type"] == "image/png"
+
+
+def test_aidge_reads_json_success(settings, monkeypatch):
+    result_url = "https://example.test/result.png"
+    payload = {"Success": True, "Data": {"ImageUrl": result_url}}
+    monkeypatch.setattr("app.adapters.ali_tryon.request.urlopen", lambda *_args, **_kwargs: BytesIO(json.dumps(payload).encode()))
+
+    assert AliTryon(settings)._call({"Resolution": "1K"}) == result_url
+
+
+def test_aidge_rejects_oversized_tryon_without_removing_outfit(client, settings, monkeypatch):
+    ids = [garment(client)["id"] for _ in range(7)]
+    saved = outfit(client, ids, key="aidge-item-limit")
+    monkeypatch.setitem(client.app.state.providers, "tryon", AliTryon(settings))
+
+    response = client.post("/api/tryon/tasks", json={"outfit_id": saved["id"]})
+
+    assert response.status_code == 422
+    assert response.json()["error"]["code"] == "TRYON_TOO_MANY_ITEMS"
+    reloaded = client.get(f"/api/outfits/{saved['id']}").json()["data"]
+    assert [item["clothing_id"] for item in reloaded["items"]] == ids
+    assert reloaded["tryon_task"] is None
+
+
+def test_tryon_timeout_marks_failed_without_exception_details(client):
+    o = outfit(client, key="tryon-timeout")
+    adapter = client.app.state.providers["tryon"]
+
+    def timeout(*args, **kwargs):
+        raise TimeoutError("provider secret timeout details")
+
+    adapter.render = timeout
+    tid = client.post("/api/tryon/tasks", json={"outfit_id": o["id"]}).json()["data"]["id"]
+
+    failed = client.get(f"/api/tryon/tasks/{tid}").json()["data"]
+
+    assert failed["status"] == "failed"
+    assert failed["error"] == "试衣生成超时，请重试"
+    assert "provider secret" not in failed["error"]
+
+
+def test_unregistered_provider_fails_settings_startup(tmp_path):
+    with pytest.raises(ValueError, match=r"recognition_provider=.*mock"):
+        Settings(data_dir=tmp_path / "data", recognition_provider="not-registered")
 
 
 def test_assistant_context_selection_and_clear(client):
