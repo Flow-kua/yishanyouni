@@ -19,7 +19,7 @@ function pick<T>(arr: readonly T[], except?: T): T {
 
 export function WalkingGuide({ className = '', label = '' }: { className?: string; label?: string }) {
   const [src, setSrc] = useState<string>(() => pick(actions));
-  const [motion, setMotion] = useState({ x: 0, dir: 1 });
+  const [x, setX] = useState(0);
 
   // 时不时换一个不同的动作
   useEffect(() => {
@@ -34,15 +34,12 @@ export function WalkingGuide({ className = '', label = '' }: { className?: strin
     return () => window.clearTimeout(id);
   }, []);
 
-  // 在页面内左右走动，朝向跟随移动方向
+  // 在页面内左右走动，保持原朝向，不做水平翻转（避免像纸人翻面）
   useEffect(() => {
     let id: number;
     const tick = () => {
       id = window.setTimeout(() => {
-        setMotion(prev => {
-          const x = (Math.random() - 0.5) * 140;
-          return { x, dir: x < prev.x ? -1 : 1 };
-        });
+        setX((Math.random() - 0.5) * 140);
         tick();
       }, 2600 + Math.random() * 2200);
     };
@@ -58,7 +55,7 @@ export function WalkingGuide({ className = '', label = '' }: { className?: strin
           className="guide-walk__img"
           src={src}
           alt={label}
-          style={{ transform: `translateX(${motion.x}px) scaleX(${motion.dir})` }}
+          style={{ transform: `translateX(${x}px)` }}
         />
       </picture>
     </div>
