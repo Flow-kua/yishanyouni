@@ -483,3 +483,11 @@ label,.nav-item,.primary,.secondary,.filters button,.text-button,.message p,.clo
 .page-heading p,.clothing-info p,.memory-card p,.feature-card p,.fine-print,.app-footer,.date-label,.assistant-heading .muted{color:#7c7189}.empty-state p,.empty-state small,.message p,.mock-note,.placeholder-page>p,.hero p{color:#7c6e8b}label{color:#7d6b8f}.feature-card>span,.home-bottom small,.memory-card>span{color:#8b7b9b}
 @media(max-width:700px){.hero h1 span{display:block}}
 @media(max-width:480px){.memory-grid{grid-template-columns:1fr}.mini-collage{aspect-ratio:1.8}}
+
+/* 扩展属性：单值下拉复用现有 input/select 样式，多值用 chips 切换。 */
+.attr-field{display:flex;flex-direction:column}
+.attr-label{font-size:.75rem;color:#8272b9}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.chip{display:inline-flex;align-items:center;border:1px solid #e8dfee;border-radius:999px;padding:6px 13px;background:#fff;color:#665774;font-size:.8rem;cursor:pointer;margin:0;min-height:0;width:auto}
+.chip:hover{border-color:var(--purple)}
+.chip.on{background:var(--purple);color:#fff;border-color:var(--purple)}
