@@ -549,6 +549,7 @@
     try {
       var ids = draft.items.map(function (i) { return i.id; });
       var saved = await window.Api.saveOutfit(ids, draft.style);
+      window.Nebula.forgetDraft(draft.core.id);
       var record = {
         id: (saved && saved.id) || "outfit-" + Date.now(),
         style: draft.style,
@@ -622,14 +623,27 @@
     }
     var items = aiItems(scheme.clothing_ids);
     var adopted = !!scheme.adopted;
-    var disabled = adopted || !items.length;
-    var label = adopted ? "已加入星云" : items.length ? "采纳到星云" : "没有新增单品";
+    var full = window.Nebula.remainingSlots() <= 0;
+    var disabled = adopted || full || !items.length;
+    var label = adopted ? "已加入星云" : full ? "已达衣物上限" : items.length ? "采纳到星云" : "没有新增单品";
     return '<div class="aif-card' + (adopted ? " is-adopted" : "") + '" data-ai-index="' + index + '">' +
       '<div class="aif-card-top"><b>' + esc(scheme.style || AI_DIRECTIONS[index].title) + "</b>" +
       '<span class="aif-state">' + (adopted ? "已采纳" : items.length + " 件") + "</span></div>" +
       "<p>" + esc(scheme.content || scheme.reason || "围绕当前搭配给出的方向。") + "</p>" +
+      aiSourcesHTML(scheme.sources) +
       aiThumbs(items, 3) +
       '<button class="aif-apply" type="button" data-ai-apply="' + index + '"' + (disabled ? " disabled" : "") + ">" + label + "</button></div>";
+  }
+
+  function aiSourcesHTML(sources) {
+    var links = (sources || []).map(function (source) {
+      try {
+        var url = new URL(source.url);
+        if (url.protocol !== "http:" && url.protocol !== "https:") return "";
+        return '<li><a href="' + esc(url.href) + '" target="_blank" rel="noopener noreferrer">' + esc(source.title || "查看来源") + '</a></li>';
+      } catch (e) { return ""; }
+    }).filter(Boolean);
+    return links.length ? '<ul class="aif-sources" aria-label="参考来源">' + links.join("") + '</ul>' : "";
   }
 
   function renderAIBody() {
@@ -684,6 +698,7 @@
             title: AI_DIRECTIONS[index].title,
             style: rec.style || AI_DIRECTIONS[index].title,
             content: rec.content || rec.reason || "",
+            sources: rec.sources,
             clothing_ids: (rec.clothing_ids || []).filter(function (id) {
               return window.Wardrobe.byId[id] && ids.indexOf(id) < 0;
             }),

@@ -28,6 +28,7 @@ def _thumb(p):
 class AliTryon:
     provider = "aidge"
     is_mock = False
+    max_items = 6
 
     def __init__(self, settings):
         self.api_key = settings.tryon_api_key
@@ -38,7 +39,9 @@ class AliTryon:
     def render(self, image_paths, output_path, reference_path=None):
         if not self.model_template_url:
             raise RuntimeError("未配置模特模板 URL（YISHAN_TRYON_MODEL_TEMPLATE_URL）")
-        paths = list(image_paths)[:6]  # 单次 ≤6 件
+        paths = list(image_paths)
+        if len(paths) > self.max_items:
+            raise ValueError(f"试衣最多支持 {self.max_items} 件衣物")
         cloth_urls = self._cloth_urls(paths)
         payload = {
             "ModelImageUrl": self.model_template_url,
@@ -80,6 +83,7 @@ class AliTryon:
             data=body,
             headers={
                 "Authorization": f"Bearer {self.api_key}",
+                "Accept": "application/json",
                 "Content-Type": "application/json",
                 "x-acs-action": "AiTryOn",
                 "x-acs-version": "2026-04-28",
@@ -96,11 +100,18 @@ class AliTryon:
             raise RuntimeError(f"试衣服务返回错误（HTTP {e.code}）") from e
         except urlerror.URLError as e:
             raise TimeoutError("试衣服务连接超时，请重试") from e
-        # 阿里云 OpenAPI 返回 XML
-        root = ET.fromstring(raw)
-        if root.findtext("Success") != "true":
-            raise RuntimeError(f"试衣失败：{root.findtext('Message') or root.findtext('Code')}")
-        url = root.findtext("./Data/ImageUrl")
+        if raw.lstrip().startswith("<"):
+            root = ET.fromstring(raw)
+            success = root.findtext("Success") == "true"
+            message = root.findtext("Message") or root.findtext("Code")
+            url = root.findtext("./Data/ImageUrl")
+        else:
+            result = json.loads(raw)
+            success = result.get("Success") is True
+            message = result.get("Message") or result.get("Code")
+            url = (result.get("Data") or {}).get("ImageUrl")
+        if not success:
+            raise RuntimeError(f"试衣失败：{message or '服务返回失败'}")
         if not url:
             raise RuntimeError("试衣未返回结果图")
         return url
