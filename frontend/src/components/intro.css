@@ -73,7 +73,8 @@
 .intro-copy {
   position: absolute;
   z-index: 2;
-  bottom: clamp(28px, 8vh, 88px);
+  /* 放在顶部星空区，避开浮冰上的刘看山 */
+  top: clamp(28px, 6vh, 64px);
   text-align: center;
   text-shadow: 0 3px 14px #062352;
 }
@@ -137,7 +138,7 @@
 .intro-copy h1, .intro-welcome, .intro-hint { transform: translateY(14px); }
 @media (max-width: 760px) {
   .intro-stage { width: 46vw; height: 46vw; bottom: 20%; }
-  .intro-copy { bottom: 7vh; }
+  .intro-copy { top: clamp(16px, 3.5vh, 32px); }
 }
 @media (prefers-reduced-motion: reduce) {
   .intro *, .intro *::before, .intro *::after { animation: none !important; }
