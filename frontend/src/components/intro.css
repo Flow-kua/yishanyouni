@@ -1,0 +1,134 @@
+.intro {
+  position: fixed;
+  inset: 0;
+  z-index: 999;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  color: #fff;
+  background: #0b2a58;
+  font-family: "ZCOOL KuaiLe", "YouYuan", sans-serif;
+  transition: opacity .7s ease, transform .7s ease;
+  cursor: pointer;
+}
+.intro.is-leaving { opacity: 0; transform: scale(1.06); pointer-events: none; }
+.intro::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, #061a3ba8 0%, transparent 34%, #061a3bc9 100%);
+  pointer-events: none;
+}
+.intro-sky {
+  position: absolute;
+  inset: -4%;
+  background: url('/ice-v2/backgrounds/polar-night.webp') center/cover no-repeat;
+  animation: intro-sky 14s ease-in-out infinite alternate;
+}
+.intro-snow i {
+  position: absolute;
+  top: -8%;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 10px #d8f4ff;
+  opacity: .75;
+  animation: intro-snow linear infinite;
+}
+.intro-stage {
+  position: relative;
+  z-index: 1;
+  width: min(72vw, 430px);
+  height: min(72vw, 430px);
+  display: grid;
+  place-items: center;
+}
+.intro-floe {
+  position: absolute;
+  bottom: 9%;
+  width: 82%;
+  height: 23%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 50% 30%, #fff 0%, #e6f6ff 38%, #a9dcf8 68%, #58aede 100%);
+  box-shadow: 0 24px 42px #072b5e80, inset 0 -10px 20px #4ea2d4;
+  animation: intro-floe 3.4s ease-in-out infinite;
+}
+.intro-hero {
+  position: relative;
+  width: 62%;
+  height: 62%;
+  object-fit: contain;
+  filter: drop-shadow(0 16px 18px #0a2b5b88);
+  animation: intro-hero 4.6s cubic-bezier(.22,.9,.27,1) both;
+}
+.intro-sparks { position: absolute; inset: 0; }
+.intro-sparks i {
+  position: absolute;
+  color: #e9faff;
+  font-style: normal;
+  font-size: clamp(15px, 2.4vw, 26px);
+  text-shadow: 0 0 12px #9ceaff;
+  opacity: 0;
+  animation: intro-spark 2.4s ease-in-out infinite;
+}
+.intro-sparks i:nth-child(1) { left: 8%;  top: 26%; animation-delay: .9s; }
+.intro-sparks i:nth-child(2) { right: 9%; top: 38%; animation-delay: 1.5s; }
+.intro-sparks i:nth-child(3) { left: 14%; bottom: 24%; animation-delay: 2.1s; }
+.intro-sparks i:nth-child(4) { right: 17%; bottom: 19%; animation-delay: 2.7s; }
+.intro-copy {
+  position: absolute;
+  z-index: 2;
+  bottom: clamp(28px, 8vh, 88px);
+  text-align: center;
+  text-shadow: 0 3px 14px #062352;
+}
+.intro-copy h1 {
+  margin: 0;
+  font-size: clamp(38px, 7vw, 86px);
+  letter-spacing: .14em;
+  opacity: 0;
+  animation: intro-text .9s ease .3s forwards;
+}
+.intro-welcome {
+  margin: 12px 0 0;
+  font-size: clamp(15px, 2.2vw, 24px);
+  color: #f1fbff;
+  opacity: 0;
+  animation: intro-text .8s ease 2.1s forwards;
+}
+.intro-hint {
+  margin: 18px 0 0;
+  font-size: 12px;
+  letter-spacing: .18em;
+  color: #cfe9ff;
+  opacity: 0;
+  animation: intro-text .8s ease 3s forwards;
+}
+@keyframes intro-sky { to { transform: scale(1.08) translateX(-1%); } }
+@keyframes intro-snow { to { transform: translateY(112vh) translateX(28px); } }
+@keyframes intro-floe { 50% { transform: translateY(-6px) scaleX(1.03); } }
+@keyframes intro-hero {
+  0%   { opacity: 0; transform: translateY(48px) scale(.22) rotate(-210deg); }
+  18%  { opacity: 1; transform: translateY(0) scale(1.06) rotate(0deg); }
+  28%  { transform: translateY(0) scale(1) rotate(0deg); }
+  40%  { transform: translateY(-28px) rotate(6deg) scale(1.02); }
+  52%  { transform: translateY(0) rotate(-7deg); }
+  64%  { transform: translateY(-19px) rotate(8deg); }
+  76%  { transform: translateY(0) rotate(0deg); }
+  100% { transform: translateY(0) rotate(0deg); }
+}
+@keyframes intro-spark {
+  0%, 100% { opacity: 0; transform: scale(.6) rotate(0deg); }
+  50% { opacity: 1; transform: scale(1.15) rotate(35deg); }
+}
+@keyframes intro-text { to { opacity: 1; transform: translateY(0); } }
+.intro-copy h1, .intro-welcome, .intro-hint { transform: translateY(14px); }
+@media (max-width: 760px) {
+  .intro-stage { width: 82vw; height: 82vw; }
+  .intro-copy { bottom: 7vh; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .intro *, .intro *::before, .intro *::after { animation: none !important; }
+  .intro-copy h1, .intro-welcome, .intro-hint { opacity: 1; transform: none; }
+}

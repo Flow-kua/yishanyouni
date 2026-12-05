@@ -8,6 +8,7 @@ import { UploadModal } from '../components/UploadModal';
 import { ClothingDetail } from '../components/ClothingDetail';
 import { OutfitDetail } from '../components/OutfitDetail';
 import { AvatarPage } from '../features/avatar/AvatarPage';
+import { Intro } from '../components/Intro';
 import { Home } from './Home';
 import { Nebula } from './Nebula';
 
@@ -18,6 +19,8 @@ function pendingSubmission(): { payload: string; key: string } | null { try { co
 
 export function App() {
   const [page, setPage] = useState<Page>(currentPage);
+  const [intro, setIntro] = useState(() => sessionStorage.getItem('yishan-intro-seen') !== '1');
+  const finishIntro = useCallback(() => { sessionStorage.setItem('yishan-intro-seen', '1'); setIntro(false); }, []);
   const [clothes, setClothes] = useState<Clothing[]>([]);
   const [outfits, setOutfits] = useState<Outfit[]>([]);
   const [drafts, setDrafts] = useState<Draft[]>([]);
@@ -70,9 +73,9 @@ export function App() {
   const filtered = clothes.filter(c => category === '全部' || c.category === category);
   if (sortName) filtered.sort((a, b) => a.name.localeCompare(b.name, 'zh-CN'));
 
-  if (page === 'home') return <Home onNavigate={navigate} />;
+  if (page === 'home') return <>{intro && <Intro onDone={finishIntro} />}<Home onNavigate={navigate} /></>;
 
-  return <><InteriorScene key={page} page={page} navigate={navigate}>
+  return <>{intro && <Intro onDone={finishIntro} />}<InteriorScene key={page} page={page} navigate={navigate}>
       {error && page !== 'liukanshan' && page !== 'community' && <Notice retry={() => void refresh()}>{error}</Notice>}
       {loading && page !== 'liukanshan' && page !== 'community' ? <div className="empty-state" role="status"><Icon name="hanger" size={36} /><h2>正在打开你的衣橱…</h2></div> : <>
       {page === 'wardrobe' && <><div className="page-heading"><div><span className="eyebrow">我的衣橱</span><h1>熟悉的衣物，新的喜欢。</h1><p>这里收着你的日常，也藏着下一次搭配的灵感。</p></div><button className="primary" onClick={() => openUpload()}><Icon name="plus" size={18} />上传衣物</button></div><div className="section-line"><div className="filters">{['全部', ...categories].map(c => <button key={c} className={category === c ? 'active' : ''} onClick={() => setCategory(c)}>{c}</button>)}</div><div className="is-view"><span>共 {filtered.length} 件</span><select aria-label="衣物排序" value={sortName ? "name" : "default"} onChange={e => setSortName(e.target.value === "name")}><option value="default">默认顺序</option><option value="name">按名称</option></select><button aria-pressed={listView} onClick={() => setListView(!listView)}>{listView ? "切换网格" : "切换列表"}</button></div></div>

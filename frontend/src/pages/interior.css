@@ -22,7 +22,7 @@
 .inside .is-atmosphere::after{background:radial-gradient(circle,#fff 1px,transparent 2px) 0 0/139px 113px;opacity:.32;animation:is-snow 20s linear infinite}
 .inside .is-landscape{pointer-events:none;position:absolute;left:0;top:140px;width:38%;height:min(66vh,650px);display:grid;align-items:center}
 .inside .is-building{width:100%;height:100%;object-fit:contain;animation:is-breathe 8s ease-in-out infinite}
-.inside .is-guide{position:absolute;bottom:-9%;left:24%;width:43%;max-width:230px}
+.inside .is-guide{position:absolute;bottom:-9%;left:24%;width:43%;max-width:230px;animation:guide-bob 3.8s ease-in-out infinite}
 .inside .is-content{margin-left:37%;padding:clamp(18px,2.2vw,36px);border-radius:30px;border:2px solid #fff9;background:var(--glass);box-shadow:inset 0 1px 5px white,0 15px 40px #213e7329;min-width:0}
 .inside .is-content .page-heading{margin:0 0 16px}.inside .is-content .page-heading h1{font-size:1.45rem;margin:0}.inside .page-heading .eyebrow{display:none}
 .inside .primary,.inside .filters .active{background:linear-gradient(120deg,#ffe9a9,#ffc993);color:#44315a}
@@ -35,7 +35,10 @@
 .inside .is-smoke{position:absolute;left:62%;top:21%;border-radius:50%;width:20px;height:35px;background:#fff9;filter:blur(5px);animation:is-smoke 4s infinite}
 .inside .is-windmill,.inside .is-pennants,.inside .is-fragments{position:absolute;color:#ffd781;text-shadow:0 0 8px white;font-style:normal;pointer-events:none}
 .inside .is-windmill{left:72%;top:32%;font-size:32px;animation:is-turn 12s linear infinite}
-.inside-nebula .is-content{margin:0;background:transparent;border:0;padding:0;box-shadow:none}
+.inside-nebula .is-content{margin:0;background:transparent;border:0;padding:0;box-shadow:none;position:relative;z-index:1}
+.inside-nebula .is-landscape{width:26%;height:44%;top:auto;bottom:0;left:0;opacity:.62}
+.inside-nebula .is-guide{bottom:0;left:12%;width:72%;max-width:128px}
+.inside-liukanshan .is-guide{width:36%;max-width:170px}
 .inside-nebula .nebula-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
 .inside-nebula .nebula-main{grid-column:1}.inside-nebula .assistant{grid-column:2;position:static}
 .inside-nebula .nebula-main,.inside-nebula .assistant,.inside-nebula .page-heading,.inside-nebula .is-styles{background:var(--glass);border:1px solid white;padding:16px;border-radius:20px}

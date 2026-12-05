@@ -50,5 +50,7 @@
 @keyframes ice-float { to { transform:translate(8px,-14px) rotate(4deg); } }
 @media(prefers-reduced-motion:reduce){ .ice-drift img { animation:none; } }
 
-.world .ice-guide { position:absolute; left:22%; bottom:3%; width:clamp(90px,15vw,210px); pointer-events:none; filter:drop-shadow(0 6px 8px #29447855); }
+.world .ice-guide { position:absolute; left:22%; bottom:3%; width:clamp(90px,15vw,210px); pointer-events:none; filter:drop-shadow(0 6px 8px #29447855); animation:guide-bob 4.2s ease-in-out infinite; }
 @media(max-width:800px){ .world .ice-guide { left:5%; bottom:18px; width:clamp(80px,25vw,150px); } }
+@keyframes guide-bob { 50% { transform:translateY(-8px) rotate(-2deg); } }
+@media(prefers-reduced-motion:reduce){ .world .ice-guide { animation:none; } }

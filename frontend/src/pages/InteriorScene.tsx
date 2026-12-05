@@ -19,7 +19,7 @@ function Landscape({ page }: { page: Interior }) {
     {page === 'liukanshan' && <><i className="is-smoke"/><i className="is-windmill">✥</i></>}
     {page === 'memories' && <i className="is-fragments">✧　✦　✧</i>}
     {page === 'community' && <i className="is-pennants">▾ ▾ ▾</i>}
-    {page !== 'liukanshan' && page !== 'nebula' && <picture><source media="(prefers-reduced-motion: reduce)" srcSet="/ice-v2/characters/idle.png"/><img className="is-guide" src="/ice-v2/characters/idle.gif" alt=""/></picture>}
+    <picture><source media="(prefers-reduced-motion: reduce)" srcSet="/ice-v2/characters/idle.png"/><img className="is-guide" src="/ice-v2/characters/idle.gif" alt=""/></picture>
   </div>;
 }
 
@@ -31,7 +31,7 @@ export function InteriorScene({ page, navigate, children }: { page: Interior; na
       <div className="is-tools"><button aria-expanded={notices} aria-label="通知" onClick={() => setNotices(!notices)}><img className="ice-icon" src="/ice-v2/icons/bell.webp" alt="" /></button>{notices && <small role="status">暂无新通知</small>}<button aria-label="刘看山的小窝" onClick={() => navigate('liukanshan')}><img className="ice-icon" src="/ice-v2/icons/avatar.webp" alt="" /></button></div>
     </header>
     <main className="is-stage"><div className="is-atmosphere" aria-hidden="true"/><header className="is-heading"><a href="#home"><img className="ice-icon" src="/ice-v2/icons/back.webp" alt="" /> 返回世界地图</a><div><h1><img className="ice-icon" src={'/ice-v2/icons/' + page + '.webp'} alt=""/><span>{title}</span></h1><p>{subtitle}</p></div></header>
-      {page !== 'nebula' && <Landscape page={page} />}<section className="is-content" aria-label={title}>{children}</section>
+      <Landscape page={page} /><section className="is-content" aria-label={title}>{children}</section>
     </main>
   </div>;
 }
