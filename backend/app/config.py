@@ -18,6 +18,10 @@ class Settings:
     story_provider: str = field(default_factory=lambda: os.getenv("YISHAN_STORY_PROVIDER", "mock"))
     recognition_fail: bool = field(default_factory=lambda: os.getenv("YISHAN_MOCK_RECOGNITION_FAIL", "0") == "1")
     tryon_fail: bool = field(default_factory=lambda: os.getenv("YISHAN_MOCK_TRYON_FAIL", "0") == "1")
+    oss_endpoint: str = field(default_factory=lambda: os.getenv("YISHAN_OSS_ENDPOINT", ""))
+    oss_bucket: str = field(default_factory=lambda: os.getenv("YISHAN_OSS_BUCKET", ""))
+    ali_ak_id: str = field(default_factory=lambda: os.getenv("YISHAN_ALI_AK_ID", ""))
+    ali_ak_secret: str = field(default_factory=lambda: os.getenv("YISHAN_ALI_AK_SECRET", ""))
 
     def __post_init__(self):
         if not 1 <= self.max_upload_mb <= 20 or not 1 <= self.chat_rounds <= 20:
