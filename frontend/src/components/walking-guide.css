@@ -5,9 +5,4 @@
 .guide-walk__img {
   object-fit: contain;
   filter: drop-shadow(0 8px 10px #08295966);
-  transition: transform 1.6s cubic-bezier(.45, .05, .55, .95);
-  will-change: transform;
-}
-@media (prefers-reduced-motion: reduce) {
-  .guide-walk__img { transition: none; }
 }

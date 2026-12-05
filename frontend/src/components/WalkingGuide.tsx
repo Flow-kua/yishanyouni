@@ -19,44 +19,32 @@ function pick<T>(arr: readonly T[], except?: T): T {
 
 export function WalkingGuide({ className = '', label = '' }: { className?: string; label?: string }) {
   const [src, setSrc] = useState<string>(() => pick(actions));
-  const [x, setX] = useState(0);
 
-  // 时不时换一个不同的动作
+  // 自动换动作放慢：每 12-20 秒换一个，避免过于频繁
   useEffect(() => {
     let id: number;
     const tick = () => {
       id = window.setTimeout(() => {
         setSrc(prev => pick(actions, prev as typeof actions[number]));
         tick();
-      }, 4000 + Math.random() * 3000);
+      }, 12000 + Math.random() * 8000);
     };
     tick();
     return () => window.clearTimeout(id);
   }, []);
 
-  // 在页面内左右走动，保持原朝向，不做水平翻转（避免像纸人翻面）
+  // 每次鼠标点击都随机做一个动作作为反馈
   useEffect(() => {
-    let id: number;
-    const tick = () => {
-      id = window.setTimeout(() => {
-        setX((Math.random() - 0.5) * 140);
-        tick();
-      }, 2600 + Math.random() * 2200);
-    };
-    tick();
-    return () => window.clearTimeout(id);
+    const onClick = () => setSrc(prev => pick(actions, prev as typeof actions[number]));
+    window.addEventListener('click', onClick);
+    return () => window.removeEventListener('click', onClick);
   }, []);
 
   return (
     <div className={'guide-walk ' + className}>
       <picture>
         <source media="(prefers-reduced-motion: reduce)" srcSet="/ice-v2/characters/idle.png" />
-        <img
-          className="guide-walk__img"
-          src={src}
-          alt={label}
-          style={{ transform: `translateX(${x}px)` }}
-        />
+        <img className="guide-walk__img" src={src} alt={label} />
       </picture>
     </div>
   );
