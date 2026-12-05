@@ -48,7 +48,9 @@
 <details>
 <summary>展开启动步骤</summary>
 
-准备 Conda 和 Node.js 22，在项目根目录执行：
+准备 Conda 和 Node.js 22，在项目根目录执行。
+
+Prepare Conda and Node.js 22, then run the following commands from the repository root:
 
 ```text
 conda env create -f environment.yml
@@ -60,9 +62,37 @@ python -m uvicorn app.main:app --app-dir backend --host 127.0.0.1 --port 8000
 
 打开 <http://127.0.0.1:8000> 体验页面，接口文档位于 <http://127.0.0.1:8000/docs>。按 `Ctrl+C` 停止服务，后续重新激活环境并执行最后一条命令即可启动；修改前端后先重新构建。
 
+Open <http://127.0.0.1:8000> for the app and <http://127.0.0.1:8000/docs> for the API docs. Press `Ctrl+C` to stop the server; reactivate the environment and rerun the last command to start it again. Rebuild the frontend after frontend changes.
+
 如已有同名 Conda 环境，先确认其用途，也可以另选环境名。数据默认保存在项目的 `data/` 中，首次启动自动初始化数据库。
 
 Windows/macOS 启动步骤尚未真机验证；`environment.lock.yml` 仅记录原 Linux 参考环境。
+Windows/macOS startup steps have not been verified on physical machines; `environment.lock.yml` records only the original Linux reference environment.
+
+### 后端启动与测试 / Backend startup and testing
+
+在 Windows PowerShell 中，先进入后端目录；环境变量只对当前 PowerShell 会话生效：
+In Windows PowerShell, first enter the backend directory; environment variables apply only to the current PowerShell session:
+
+```powershell
+cd backend
+$env:YISHAN_PYTHON = "C:\path\to\python.exe"
+$env:YISHAN_PORT = "8000"
+```
+
+直接运行后端测试和启动命令：
+Run the backend tests and server directly:
+
+```powershell
+python -m pytest -q -p no:cacheprovider
+python -m uvicorn app.main:app --reload
+```
+
+如果 PowerShell 中的 `python` 已经指向目标环境，可以省略 `YISHAN_PYTHON`；也可以按需设置其他 `YISHAN_...` 环境变量。`.env.example` 不会自动加载。
+If PowerShell's `python` already points to the target environment, `YISHAN_PYTHON` may be omitted; set other `YISHAN_...` variables as needed. `.env.example` is not loaded automatically.
+
+`scripts/start.sh` 和 `scripts/test.sh` 是 Bash 脚本，在 Windows 上需要通过 Git Bash 或 WSL 运行；PowerShell 请使用上面的直接命令。
+`scripts/start.sh` and `scripts/test.sh` are Bash scripts and require Git Bash or WSL on Windows; use the direct commands above in PowerShell.
 
 </details>
 
