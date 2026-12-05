@@ -61,9 +61,10 @@ class GlmStory:
         img = Image.new("RGB", (W, H), "#f6f3fb")
         draw = ImageDraw.Draw(img)
         font = None
-        for p in ("C:/Windows/Fonts/msyh.ttc", "C:/Windows/Fonts/simhei.ttf", "C:/Windows/Fonts/simsun.ttc"):
-            if Path(p).exists():
-                font = ImageFont.truetype(p, 44)
+        bundled_font = Path(__file__).resolve().parents[3] / "frontend/public/assets/fonts/ZCOOLKuaiLe-Regular.ttf"
+        for path in (bundled_font, Path("C:/Windows/Fonts/msyh.ttc"), Path("C:/Windows/Fonts/simhei.ttf"), Path("C:/Windows/Fonts/simsun.ttc")):
+            if path.is_file():
+                font = ImageFont.truetype(str(path), 44)
                 break
         if font is None:
             font = ImageFont.load_default()

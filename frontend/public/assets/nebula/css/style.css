@@ -203,6 +203,8 @@ img { display: block; max-width: 100%; }
   box-shadow: 0 6px 16px rgba(89, 106, 150, 0.12), inset 0 1px 0 #fff;
   font-weight: 600;
 }
+.nav-item:disabled { cursor: default; }
+.cloth-empty a { color: var(--ink); text-decoration: underline; }
 
 .top-actions {
   margin-left: auto;
@@ -2787,7 +2789,7 @@ kbd {
 @media (max-width: 1080px) {
   .selection-panel { display: none; }
   .home-main { grid-template-columns: minmax(0, 1fr) 300px; }
-  .nav { display: none; }
+  .nav { position: static; transform: none; margin-left: auto; }
   .hero h1 { font-size: 48px; letter-spacing: 3px; }
   .hero h1 em { letter-spacing: 4px; }
   .preview-panel { min-height: 560px; }
@@ -2832,6 +2834,9 @@ kbd {
 
 @media (max-width: 720px) {
   .top-actions .avatar { display: none; }
+  .topbar { flex-wrap: wrap; gap: 10px; }
+  .nav { order: 1; width: 100%; justify-content: center; margin-left: 0; }
+  .nav-item { padding: 7px 10px; white-space: nowrap; }
   .brand-text strong { font-size: 17px; }
   .hero h1 { font-size: 38px; }
   .hero-meta { gap: 12px; }
@@ -3247,3 +3252,9 @@ kbd {
     transition-duration: 0.01ms !important;
   }
 }
+
+.is-embedded .topbar { min-height: 54px; flex-wrap: nowrap; }
+.is-embedded .topbar .brand,
+.is-embedded .topbar .nav a,
+.is-embedded .top-actions .avatar { display: none; }
+.is-embedded .topbar .nav { position: static; transform: none; order: 0; width: auto; margin-left: 0; }

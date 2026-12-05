@@ -386,8 +386,14 @@
     },
   ];
 
-  const byId = {};
-  RAW.forEach(function (item) { byId[item.id] = item; });
+  let items = [];
+
+  function setItems(nextItems) {
+    const byId = Object.create(null);
+    nextItems.forEach(function (item) { byId[item.id] = item; });
+    items = nextItems;
+    window.Wardrobe.byId = byId;
+  }
 
   function groupOf(item) {
     if (!item) return "其他";
@@ -452,7 +458,7 @@
 
   function recommendForAttr(core, key, limit) {
     limit = limit || 4;
-    return RAW
+    return items
       .filter(function (item) { return attrMatch(core, item, key); })
       .map(function (item) { return { item: item, score: scoreItem(core, item, key) }; })
       .sort(function (a, b) { return b.score - a.score; })
@@ -480,7 +486,7 @@
   function buildSchemes(core, selected, count) {
     count = count || 3;
     var chosen = selected.filter(function (s) { return s.id !== core.id; });
-    var pool = RAW.filter(function (item) { return item.id !== core.id; });
+    var pool = items.filter(function (item) { return item.id !== core.id; });
     return SCHEMES.slice(0, count).map(function (scheme, index) {
       var usedCats = {};
       var picks = pool
@@ -528,8 +534,8 @@
   }
 
   window.Wardrobe = {
-    items: RAW,
-    byId: byId,
+    demoItems: RAW,
+    setItems: setItems,
     attrs: ATTRS,
     schemes: SCHEMES,
     groupOf: groupOf,
@@ -540,4 +546,5 @@
     relationText: relationText,
     moodOf: moodOf,
   };
+  setItems([]);
 })();

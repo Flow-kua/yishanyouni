@@ -20,7 +20,7 @@
   <canvas class="home-stars" id="homeStars" aria-hidden="true"></canvas>
 
   <header class="topbar">
-    <a class="brand" href="#" id="brandHome" aria-label="衣衫有你首页">
+    <a class="brand" href="/#home" target="_top" aria-label="衣衫有你首页">
       <span class="brand-mark" aria-hidden="true">
         <svg viewBox="0 0 40 40" fill="none">
           <path d="M28.4 8.3a12.3 12.3 0 1 0 8.9 17.8A13.8 13.8 0 0 1 28.4 8.3Z" stroke="currentColor" stroke-width="1.4"/>
@@ -32,8 +32,9 @@
     </a>
 
     <nav class="nav" aria-label="主导航">
-      <button class="nav-item is-active" type="button">衣橱</button>
-      <button class="nav-item" type="button" id="navNebula">穿搭星云</button>
+      <a class="nav-item" href="/#wardrobe" target="_top">我的衣橱</a>
+      <button class="nav-item is-active" type="button" id="navNebula" disabled>穿搭星云</button>
+      <a class="nav-item" href="/#memories" target="_top">穿搭记忆</a>
     </nav>
 
     <div class="top-actions">
@@ -52,7 +53,7 @@
         <h1>今天，穿一片<br/><em>温柔的星云</em></h1>
         <p class="lede">长按任意一件衣物，让星云替它找到同频的搭配。<br/>属性与衣物会像星尘一样层层展开，AI 建议另开一扇小窗。</p>
         <div class="hero-meta">
-          <div><strong id="statClothes">14</strong><span>件衣物</span></div>
+          <div><strong id="statClothes">—</strong><span>件衣物</span></div>
           <i></i>
           <div><strong>2</strong><span>层星云</span></div>
           <i></i>
@@ -280,7 +281,7 @@
       <label class="story-check"><input type="checkbox" id="storyWithImage" checked/> 同时生成一张卡片图</label>
       <span id="storyHintCount">0 / 2000 · 可留空</span>
     </div>
-    <p class="story-safety">生成只会使用你写下的提示词和这套衣物的属性，不会补写你没有提供的经历；提示词可选，最多 2000 字。当前版本默认生成「文字 + 可选卡片图」，最终形态仍待负责人确认。</p>
+    <p class="story-safety">故事根据这套衣物的属性和你写下的感想生成，可以在穿搭记忆中查看。</p>
     <div class="modal-foot">
       <p>卡片会与这套穿搭一起保存到搭配记忆。</p>
       <div class="foot-actions">

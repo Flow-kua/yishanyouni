@@ -170,7 +170,7 @@
 
   /* ------------------------------------------------------------------ Mock */
   function mockClothes(category) {
-    return Wardrobe.items
+    return Wardrobe.demoItems
       .filter(function (item) { return !category || item.category === category; })
       .map(function (item) { return Object.assign({}, item); });
   }
@@ -211,7 +211,7 @@
   }
 
   function mockRecommend(text, selectedIds) {
-    const core = Wardrobe.byId[selectedIds[0]] || Wardrobe.items[0];
+    const core = Wardrobe.byId[selectedIds[0]] || Wardrobe.demoItems[0];
     const selected = selectedIds.map(function (id) { return Wardrobe.byId[id]; }).filter(Boolean);
     let index = 0;
     if (/周末|松弛/.test(text)) index = 1;
@@ -237,7 +237,7 @@
     const items = (outfit.items || []).map(function (entry) {
       return Wardrobe.byId[entry.clothing_id];
     }).filter(Boolean);
-    const core = items[0] || Wardrobe.items[0];
+    const core = items[0] || Wardrobe.demoItems[0];
     const others = items.slice(1).map(function (item) { return item.name; });
     const title = "「" + core.name + "」的搭配手记";
     const content = "这套搭配以「" + core.name + "」为核心" +
@@ -342,11 +342,8 @@
   async function probe() {
     if (IS_FILE) { mode = "mock"; return mode; }
     try {
-      const controller = new AbortController();
-      const timer = setTimeout(function () { controller.abort(); }, 1400);
-      const res = await fetch(BASE + "/health", { signal: controller.signal, credentials: "same-origin" });
-      clearTimeout(timer);
-      if (res.ok) {
+      const health = await request("/health", { timeout: 1400 });
+      if (health && health.status === "ok") {
         mode = "live";
         return mode;
       }
@@ -380,18 +377,31 @@
     return Object.assign({}, raw);
   }
 
-  async function saveOutfit(clothingIds, style, idempotencyKey) {
+  function outfitSubmissionKey(body) {
+    const payload = JSON.stringify(body);
+    const key = makeId();
+    try {
+      const pending = JSON.parse(sessionStorage.getItem("yishan-outfit-submit") || "null");
+      if (pending && pending.payload === payload && typeof pending.key === "string") return pending.key;
+      sessionStorage.setItem("yishan-outfit-submit", JSON.stringify({ payload: payload, key: key }));
+    } catch (e) { /* 无法访问浏览器存储时仍允许提交 */ }
+    return key;
+  }
+
+  async function saveOutfit(clothingIds, style) {
     if (mode === "live") {
+      const body = { clothing_ids: clothingIds, style: style };
       const data = await request("/outfits", {
         method: "POST",
-        headers: { "Idempotency-Key": idempotencyKey },
-        body: { clothing_ids: clothingIds, style: style },
+        headers: { "Idempotency-Key": outfitSubmissionKey(body) },
+        body: body,
       });
+      try { sessionStorage.removeItem("yishan-outfit-submit"); } catch (e) {}
       return data;
     }
     await sleep(1000);
     consumeFailure("搭配没有保存成功");
-    return mockSaveOutfit(clothingIds, style, idempotencyKey);
+    return mockSaveOutfit(clothingIds, style, makeId());
   }
 
   async function recommend(text, selectedIds, styleKey) {
@@ -496,14 +506,13 @@
     return sid;
   }
 
-  async function waitForStory(storyId, first) {
-    let current = normalizeStoryResult(first, storyId);
-    if (current.status === "succeeded" || current.status === "failed") return current;
-    for (let i = 0; i < 40; i++) {
-      await sleep(1000);
-      const data = await request("/stories/" + encodeURIComponent(storyId), { timeout: 20000 });
-      current = normalizeStoryResult(data, storyId);
+  async function waitForStoryGeneration(first) {
+    let current = first;
+    for (let i = 0; i <= 40; i++) {
       if (current.status === "succeeded" || current.status === "failed") return current;
+      if (i === 40) break;
+      await sleep(1000);
+      current = await request("/story-generations/" + encodeURIComponent(first.id), { timeout: 20000 });
     }
     throw new ApiError("故事生成超时，请重试。", 504, "story_timeout");
   }
@@ -513,23 +522,19 @@
     const text = String(prompt || "").trim().slice(0, 2000);
     if (mode === "live") {
       const storyId = await ensureStoryId(outfitId, opts.story);
-      const body = text ? { prompt: text } : {};
-      let raw;
-      try {
-        raw = await request("/stories/" + encodeURIComponent(storyId) + "/generations", {
-          method: "POST",
-          body: body,
-          timeout: 60000,
-        });
-      } catch (err) {
-        if (!(err instanceof ApiError) || err.status !== 409) throw err;
-        // 已经有生成结果时不再重复生成，直接读回故事。
-        const existing = await request("/stories/" + encodeURIComponent(storyId), { timeout: 20000 });
-        const result = normalizeStoryResult(existing, storyId);
-        if (result.content || result.card_image_url) return result;
-        throw err;
-      }
-      return waitForStory(storyId, raw);
+      const path = "/stories/" + encodeURIComponent(storyId);
+      const first = await request(path + "/generations", {
+        method: "POST",
+        body: text ? { prompt: text } : {},
+        timeout: 60000,
+      });
+      const generation = await waitForStoryGeneration(first);
+      if (generation.status === "failed") return normalizeStoryResult(generation, storyId);
+      const saved = await request(path + "/adopt", {
+        method: "POST",
+        body: { generation_id: generation.id },
+      });
+      return normalizeStoryResult({ ...generation, ...saved }, storyId);
     }
     await sleep(1100);
     consumeFailure("故事卡片没有生成");
@@ -606,6 +611,7 @@
 
   window.Api = {
     probe: probe,
+    useDemo: function () { mode = "mock"; },
     listClothes: listClothes,
     getClothing: getClothing,
     saveOutfit: saveOutfit,
