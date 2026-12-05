@@ -181,7 +181,7 @@ export function normalizeClothing(raw: Record<string, unknown>): Clothing {
     name: String(raw.name ?? '未命名'),
     category: asText<Category>(raw.category) ?? '其他',
     color: asText<string>(raw.color),
-    colorGroup: asText<ColorGroup>(raw.colorGroup),
+    colorGroup: asText<ColorGroup>(raw.color_group),
     material: asText<Material>(raw.material),
     pattern: asText<Pattern>(raw.pattern),
     style: asList<Style>(raw.style),
