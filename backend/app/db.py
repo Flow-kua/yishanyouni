@@ -35,11 +35,10 @@ def initialize(settings):
                 continue
             # 数据定义、初始数据和版本记录作为同一事务写入。
             try:
-                db.executescript("BEGIN IMMEDIATE;\n" + path.read_text(encoding="utf-8"))
+                db.executescript("BEGIN IMMEDIATE;\n" + path.read_text())
                 db.execute("INSERT INTO schema_migrations VALUES (?, ?)", (path.name, now()))
                 db.commit()
             except Exception:
                 db.rollback()
                 raise
         db.execute("UPDATE tryon_tasks SET status='failed', error='服务重启中断了任务，请重试', updated_at=? WHERE status IN ('pending','processing')", (now(),))
-        db.execute("UPDATE story_generations SET status='failed', error='服务重启中断了生成，请重试', updated_at=? WHERE status IN ('pending','processing')", (now(),))

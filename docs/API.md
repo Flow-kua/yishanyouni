@@ -4,9 +4,7 @@
 
 ## 现有接口的说明范围
 
-所有 JSON 响应统一为 `{"data": ..., "message": "..."}`。错误附 `error.code`，验证失败时有 `error.fields`；错误信息不返回内部堆栈。图片响应为图片本身。当前实现的精确字段、方法和状态码以 [自动导出的 OpenAPI](../contracts/openapi.json) 及运行中的 `/docs` 为准；故事生成已提供 Mock 异步接口，真实 provider 仍需另行接入。
-
-All JSON responses use `{"data": ..., "message": "..."}`. Errors include `error.code`, and validation failures include `error.fields`; error messages never expose internal stack traces. Image routes return the image itself. The generated [OpenAPI contract](../contracts/openapi.json) and running `/docs` are authoritative; story generation is available as an asynchronous Mock route, while real providers remain a separate integration.
+所有 JSON 响应统一为 `{"data": ..., "message": "..."}`。错误附 `error.code`，验证失败时有 `error.fields`；错误信息不返回内部堆栈。图片响应为图片本身。当前骨架的精确字段、方法和状态码以 [自动导出的 OpenAPI](../contracts/openapi.json) 及运行中的 `/docs` 为准。它们不包含尚未实现的 AI 故事生成和完整属性分层。
 
 ## 上传与衣物
 
@@ -20,30 +18,6 @@ All JSON responses use `{"data": ..., "message": "..."}`. Errors include `error.
 - `GET /api/media/{ref}`：只接受数据库受控引用，不接受文件路径；规范化时清除照片 EXIF。
 
 非法文件返回 415、超限返回 413；格式错误返回 422；记录不存在或不属于当前身份返回 404；重复确认图片返回 409。
-
-### 衣物扩展属性 / Extended clothing attributes
-
-衣物共有 10 个公开属性：`name`、`category`、`color`、`material`、`pattern`、`style`、`season`、`occasion`、`fit`、`color_group`。创建时前三项基础属性必填；后七项扩展属性全部可空，未提供或明确清空时返回 `null`。
-
-A clothing record exposes 10 public attributes: `name`, `category`, `color`, `material`, `pattern`, `style`, `season`, `occasion`, `fit`, and `color_group`. The first three basic attributes are required on creation; all seven extended attributes are nullable and return `null` when absent or cleared.
-
-单值枚举为 `material`（材质）、`pattern`（图案）、`fit`（版型）和 `color_group`（标准色系：黑、白、灰、红、橙、黄、绿、蓝、紫、棕、粉、多色）；多值字段 `style`（风格）、`season`（季节）和 `occasion`（场合）使用 JSON 字符串数组，例如 `"style": ["休闲", "街头"]`。枚举值不合法，或数组中含有不合法元素时返回 422。
-
-Single-value enums are `material`, `pattern`, `fit`, and `color_group` (normalized color groups: 黑, 白, 灰, 红, 橙, 黄, 绿, 蓝, 紫, 棕, 粉, 多色). The multi-value fields `style`, `season`, and `occasion` use JSON arrays, for example `"style": ["休闲", "街头"]`. An invalid enum or invalid array element returns 422.
-
-`PATCH /api/clothes/{id}` 支持只提交需要修改的字段：省略字段保持原值；扩展属性显式提交 `null` 会清除该值，数组字段也可用 `null` 清空。基础属性不能显式提交 `null`。
-
-`PATCH /api/clothes/{id}` accepts partial updates: omitted fields remain unchanged; explicitly sending `null` clears an extended attribute, including a multi-value field. Basic attributes cannot be explicitly set to `null`.
-
-套装创建时只保存名称、类别、自由颜色和图片引用的历史快照；之后修改衣物扩展属性不会回写历史套装，套装详情中的扩展属性保持为空（`null`）。
-
-When an outfit is created, its historical snapshot stores only name, category, free-form color, and image reference. Later edits to clothing extended attributes never rewrite that snapshot; extended attributes remain empty (`null`) in the outfit detail snapshot.
-
-### 识别建议契约 / Recognition suggestion contract
-
-识别接口 `POST /api/clothes/recognitions` 返回的 `suggestions` 包含 9 个核心属性：`name`、`category`、`color`、`material`、`pattern`、`style`、`season`、`occasion`、`fit`。识别不出的字段使用 `null`（基础字符串字段也可能由失败 Mock 返回空字符串）；其中 `style`、`season`、`occasion` 为 JSON 数组。当前模型同时接受可选的标准色系 `color_group`，用于识别归一化结果向衣物创建表单传递。
-
-The `suggestions` object returned by `POST /api/clothes/recognitions` contains 9 core attributes: `name`, `category`, `color`, `material`, `pattern`, `style`, `season`, `occasion`, and `fit`. Unrecognized fields are `null` (a failed Mock may also return empty strings for basic text fields); `style`, `season`, and `occasion` are JSON arrays. The current model also accepts optional normalized `color_group` so a recognition result can be passed into the clothing creation form.
 
 ## 套装和故事
 
@@ -62,34 +36,6 @@ The `suggestions` object returned by `POST /api/clothes/recognitions` contains 9
 - `PATCH /api/stories/{id}`：提交 `title`（最多120字）、`content`（最多10000字）、`date`（ISO 日期）。标题和内容可为空。
 - `DELETE /api/stories/{id}`：仅删除故事，不删除套装和快照。
 - `POST /api/stories`：提交 `outfit_id` 为没有故事的套装创建新卡片；已有卡片返回409。
-
-### 故事生成 / Story generation
-
-`POST /api/stories/{sid}/generations` 为指定故事卡片创建异步生成任务，202 返回 `id`、`status`、`provider` 和 `is_mock`。同一故事已有 `pending` 或 `processing` 任务时复用该任务；故事不属于当前身份返回404，故事适配器未就绪返回502（`STORY_PROVIDER_NOT_READY`）。
-
-请求体可省略以兼容旧调用；也可提交 `{"prompt": "海边散步，写得轻快一些"}`。`prompt` 可为 `null`，服务端会去除首尾空白并限制为最多 2000 字，再传给故事适配器。
-
-`POST /api/stories/{sid}/generations` creates an asynchronous generation for the story card and returns 202 with `id`, `status`, `provider`, and `is_mock`. If the story already has a `pending` or `processing` generation, that task is reused. A story outside the current owner returns 404; an unavailable story adapter returns 502 (`STORY_PROVIDER_NOT_READY`).
-
-The request body is optional for backward compatibility; it may contain `{"prompt": "Write it as a light seaside walk"}`. `prompt` may be `null`; the server strips surrounding whitespace, limits it to 2,000 characters, and passes it to the story adapter.
-
-`GET /api/story-generations/{gid}` 查询任务状态 `pending → processing → succeeded/failed`。成功时返回 `title`、`content` 和可选的 `card_image_url`；失败时返回不含堆栈或凭据的可读 `error`。生成输入包含套装风格、衣物快照及可用扩展属性，并使用最近一次成功试衣结果作为效果图。
-
-适配器抛出超时后，任务会落为 `failed`，`error` 固定为“故事生成超时，请重试”，不暴露异常细节；其他异常使用“故事生成失败，请重试”。
-
-`GET /api/story-generations/{gid}` reads the task state `pending → processing → succeeded/failed`. A successful task includes `title`, `content`, and an optional `card_image_url`; a failed task includes a readable `error` without stack traces or credentials. Generation input includes outfit style, clothing snapshots with available extended attributes, and the latest successful try-on result when present.
-
-When the adapter times out, the task becomes `failed` with the fixed error “故事生成超时，请重试”; exception details are not exposed. Other failures use “故事生成失败，请重试”.
-
-`POST /api/stories/{sid}/adopt` 使用 `{"generation_id": "32位生成任务ID"}` 采纳同一故事且已成功的生成结果，写回标题、正文和卡片图片引用，并返回更新后的故事。标题和正文分别最多保存120和10000字；生成未成功或属于其他故事时返回409。
-
-`POST /api/stories/{sid}/adopt` adopts a succeeded generation belonging to the same story with `{"generation_id": "32-character generation ID"}`. It writes the title, content, and card image reference back to the story and returns the updated story. Stored title and content are truncated to 120 and 10000 characters; a non-succeeded generation or a generation from another story returns 409.
-
-## 数字人配置 / Avatar configuration
-
-`GET /api/avatar/config` 返回当前身份保存的数字人配置；空库或尚未保存配置时返回 `{"data": {"config": {}}}`。`PUT /api/avatar/config` 使用 `{"config": {...}}` 保存或整体替换配置，返回配置 `id`、`owner_id`、`config` 和 `updated_at`。配置中的衣物或素材只能保存受控 ID/名称，不得保存本地文件路径；衣橱为空时仍可保存空的 `clothing_ids`。
-
-`GET /api/avatar/config` returns the current user's avatar configuration; an empty library or no saved configuration returns `{"data": {"config": {}}}`. `PUT /api/avatar/config` saves or replaces the full configuration with `{"config": {...}}` and returns `id`, `owner_id`, `config`, and `updated_at`. Clothing or asset references must be controlled IDs/names, never local file paths; an empty `clothing_ids` list is valid when the wardrobe is empty.
 
 ## 助手
 
@@ -112,10 +58,6 @@ When the adapter times out, the task becomes `failed` with the fixed error “�
 3. 用 `GET /api/tryon/tasks/{id}` 查询 `pending → processing → succeeded/failed`，前端也可刷新套装详情。
 
 运行中的同套装任务复用；完成或失败后可再创建新任务。成功的 `result_url` 是带醒目标记的 Mock 衣物拼图；失败有可读 `error`，不会回滚套装或故事。服务启动时将未完成任务标记为失败；用户可重试。
-
-超时任务会落为 `failed`，`error` 固定为“试衣生成超时，请重试”，不暴露异常细节；普通失败继续使用现有失败文案。
-
-An in-flight task for the same outfit is reused; a completed or failed task can be retried. A successful `result_url` is a clearly labeled Mock clothing collage; failures are readable and do not roll back the outfit or story. On startup, unfinished tasks become failed and can be retried. A timeout uses the fixed error “试衣生成超时，请重试” without exposing exception details; ordinary failures keep the existing failure message.
 
 ## 删除和访问范围
 

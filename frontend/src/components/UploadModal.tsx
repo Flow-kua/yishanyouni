@@ -1,7 +1,6 @@
 import { FormEvent, useEffect, useRef, useState } from 'react';
 import { api, errorText, json } from '../services/api';
-import { categories, Category, Clothing, Draft, Attrs } from '../types';
-import { AttributeFields, attrsFrom } from './AttributeFields';
+import { categories, Category, Clothing, Draft } from '../types';
 import { Icon } from './Icon';
 import { Modal, Notice } from './Modal';
 
@@ -12,7 +11,6 @@ export function UploadModal({ initial, maxMB, onClose, onSaved }: { initial: Dra
   const [name, setName] = useState(initial?.suggestions.name || '');
   const [category, setCategory] = useState<Category>(initial?.suggestions.category || '其他');
   const [color, setColor] = useState(initial?.suggestions.color || '');
-  const [attrs, setAttrs] = useState<Attrs>(attrsFrom(initial?.suggestions));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const picker = useRef<HTMLInputElement>(null);
@@ -31,14 +29,14 @@ export function UploadModal({ initial, maxMB, onClose, onSaved }: { initial: Dra
       if (next || file) form.append('file', next || file!); else if (draft) form.append('image_ref', draft.image_ref);
       const result = await api<Draft>('/clothes/recognitions', { method: 'POST', body: form });
       setDraft(result); setFile(null); setPreview('');
-      setName(result.suggestions.name); setCategory(result.suggestions.category); setColor(result.suggestions.color); setAttrs(attrsFrom(result.suggestions));
+      setName(result.suggestions.name); setCategory(result.suggestions.category); setColor(result.suggestions.color);
     } catch (e) { setError(errorText(e)); } finally { setBusy(false); }
   }
 
   async function save(e: FormEvent) {
     e.preventDefault(); if (!draft || busy) return;
     setBusy(true); setError('');
-    try { onSaved(await api<Clothing>('/clothes', json('POST', { image_ref: draft.image_ref, name, category, color, ...attrs }))); }
+    try { onSaved(await api<Clothing>('/clothes', json('POST', { image_ref: draft.image_ref, name, category, color }))); }
     catch (e) { setError(errorText(e)); } finally { setBusy(false); }
   }
 
@@ -54,7 +52,6 @@ export function UploadModal({ initial, maxMB, onClose, onSaved }: { initial: Dra
     {draft && <><div className="mock-note"><span className="badge">模拟识别</span><p>{draft.error || '没有分析图片内容。以下为默认建议，请确认或手动修改。'}</p><button className="text-button" disabled={busy} onClick={() => void recognize()}>重试识别</button></div>
       <form onSubmit={save} className="form-stack"><label>衣物名称<input required maxLength={100} value={name} onChange={e => setName(e.target.value)} placeholder="例如：周末的白色衬衫" /></label>
         <div className="form-row"><label>类别<select aria-label="类别" value={category} onChange={e => setCategory(e.target.value as Category)}>{categories.map(c => <option key={c}>{c}</option>)}</select></label><label>颜色<input required maxLength={100} value={color} onChange={e => setColor(e.target.value)} placeholder="例如：奶白" /></label></div>
-        <AttributeFields value={attrs} onChange={p => setAttrs(a => ({ ...a, ...p }))} />
         <button className="primary full" disabled={busy || !name.trim() || !color.trim()} type="submit"><Icon name="plus" size={18} />确认并加入衣橱</button></form></>}
     <p className="fine-print">照片保存在本机。未确认的上传可在衣橱「待确认照片」中继续编辑。</p>
   </Modal>;

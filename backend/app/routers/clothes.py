@@ -78,9 +78,7 @@ def create(body: ClothingCreate, request: Request):
             fail(409, "ALREADY_SAVED", "此图片已使用，或不是待确认上传图片")
         recognition = json.loads(media["recognition"])
         cid, timestamp = uid(), now()
-        columns = ("id", "owner_id", "name", "category", "color", "image_ref", "recognition_status", "recognition_provider", "created_at", "updated_at", "deleted_at", "material", "pattern", "style", "season", "occasion", "fit", "color_group")
-        values = (cid, OWNER, body.name, body.category, body.color, body.image_ref, recognition["status"], recognition["provider"], timestamp, timestamp, None, body.material, body.pattern, json.dumps(body.style, ensure_ascii=False) if body.style is not None else None, json.dumps(body.season, ensure_ascii=False) if body.season is not None else None, json.dumps(body.occasion, ensure_ascii=False) if body.occasion is not None else None, body.fit, body.color_group)
-        db.execute(f"INSERT INTO clothes ({', '.join(columns)}) VALUES ({', '.join('?' for _ in columns)})", values)
+        db.execute("INSERT INTO clothes VALUES (?,?,?,?,?,?,?,?,?,?,NULL)", (cid, OWNER, body.name, body.category, body.color, body.image_ref, recognition["status"], recognition["provider"], timestamp, timestamp))
         db.execute("UPDATE media SET claimed=1 WHERE id=?", (body.image_ref,))
         return ok(clothing_view(owned(db, "clothes", cid)), "已加入衣橱")
 
@@ -115,9 +113,6 @@ def update(cid: str, body: ClothingPatch, request: Request):
     with connect(request.app.state.settings) as db:
         owned(db, "clothes", cid, active=True)
         updates = body.model_dump(exclude_unset=True)
-        for field in ("style", "season", "occasion"):
-            if field in updates and updates[field] is not None:
-                updates[field] = json.dumps(updates[field], ensure_ascii=False)
         if updates:
             updates["updated_at"] = now()
             db.execute(f"UPDATE clothes SET {', '.join(k + '=?' for k in updates)} WHERE id=? AND owner_id=?", [*updates.values(), cid, OWNER])

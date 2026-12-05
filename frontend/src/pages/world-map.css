@@ -1,0 +1,68 @@
+.world {color:#222052;background:#eff6ff;min-height:100svh}
+.world .world-bar {min-height:64px;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:8px 3.4%;background:#fff;position:relative;z-index:3}
+.world .world-brand {display:flex;align-items:center;gap:9px;color:#202458;text-decoration:none;font-weight:800;font-size:22px;line-height:1.05;white-space:nowrap}
+.world .world-brand svg {color:#917ddb;fill:#ffc584}
+.world .world-brand small {display:block;font-size:9px;letter-spacing:1px;margin-top:5px}
+.world nav,.world .world-tools {display:flex;align-items:center;gap:clamp(5px,1.8vw,32px)}
+.world nav button,.world .world-tools button {display:inline-flex;align-items:center;justify-content:center;gap:7px;font-weight:700;padding:10px 15px;border-radius:30px;white-space:nowrap}
+.world nav button[aria-current=page] {background:linear-gradient(115deg,#6657d6,#9477f0);color:white}
+.world nav button:hover,.world .world-tools button:hover {box-shadow:0 0 0 2px #c9c0ff}
+.world .world-tools {position:relative;gap:9px}
+.world .world-tools button {padding:8px}
+.world .world-tools button:last-child {background:linear-gradient(#cfc9ff,#dfeeff);color:#575287}
+.world .world-tools [role=status] {position:absolute;top:115%;right:0;padding:12px 22px;background:white;border-radius:12px;white-space:nowrap;box-shadow:0 5px 24px #41477125}
+.world .world-scene {position:relative;isolation:isolate;height:calc(100svh - 64px);min-height:570px;background:#a8d9ff url('/ice-v2/backgrounds/ice-sea.webp') center/cover no-repeat}
+.world .world-island {position:absolute;display:grid;place-items:center;padding:0;width:var(--size);left:var(--x);top:var(--y);height:var(--h);transform:translateX(-50%);transition:filter .2s,scale .2s;transform-origin:0 60%;border-radius:45%}
+.world .world-island > img {width:100%;height:100%;object-fit:contain;pointer-events:none}
+.world .world-island span {position:absolute;top:62%;display:inline-flex;align-items:center;gap:6px;background:linear-gradient(white,#f2ecff);border:2px solid white;box-shadow:0 2px 9px #52498f45,inset 0 0 0 1px #d8cffe;color:#282159;padding:5px 14px;border-radius:30px;font-weight:750;white-space:nowrap;font-size:clamp(14px,1.25vw,24px)}
+.world .world-island span svg {color:#7964b8}
+.world .world-island:hover,.world .world-island:focus-visible {filter:drop-shadow(0 0 10px #fff6cd);scale:1.035;z-index:1}
+.world .wi-wardrobe {--x:15%;--y:16%;--size:26%;--h:42%}
+.world .wi-liukanshan {--x:42%;--y:0%;--size:28%;--h:42%}
+.world .wi-nebula {--x:74%;--y:0%;--size:30%;--h:38%}
+.world .wi-memories {--x:59%;--y:31%;--size:23%;--h:38%}
+.world .wi-community {--x:87%;--y:31%;--size:26%;--h:40%}
+.world .world-invite {position:absolute;bottom:4%;left:50%;transform:translateX(-50%);text-align:center;white-space:nowrap}
+.world .world-invite h1 {color:white;font:700 clamp(25px,2.65vw,53px)/1.28 'KaiTi','STKaiti',serif;letter-spacing:.04em;text-shadow:0 2px 8px #173d84;margin:0 0 14px}
+.world .world-invite button {background:linear-gradient(155deg,#ffdd80,#ff9869 57%,#ed87bb);border:2px solid #fff1ca;color:#40203f;box-shadow:0 0 24px #ffe6a4c4;border-radius:40px;padding:9px 34px;font-weight:750;font-size:clamp(16px,1.35vw,23px)}
+@media(max-width:800px){
+.world .world-bar {flex-wrap:wrap;padding:10px 15px;gap:8px}
+.world .world-brand {font-size:18px}
+.world nav {order:3;width:100%;overflow-x:auto;justify-content:space-between;gap:2px}
+.world nav button {font-size:12px;padding:8px}
+.world nav svg {display:none}
+.world .world-scene {height:auto;min-height:calc(100svh - 100px);background-position:33% bottom;background-size:cover;background-color:#b9ddff;padding-bottom:200px}
+.world .world-islands {display:grid;grid-template-columns:repeat(6,1fr);padding:4px 6px 0;background:linear-gradient(#d8ebff,transparent)}
+.world .world-island {grid-column:span 2;position:relative;inset:auto;transform:none;width:100%;height:auto;aspect-ratio:1;transform-origin:center}
+.world .world-island:nth-child(n+4) {grid-column:span 3;justify-self:center;width:78%}
+.world .world-island span {font-size:12px;padding:3px 7px;gap:2px}
+.world .world-island span svg {width:13px}
+.world .world-invite {bottom:10px;left:auto;right:5%;transform:none}
+.world .world-invite h1 {font-size:22px}
+}
+@media(prefers-reduced-motion:reduce){.world .world-island {transition:none}}
+
+.world .world-island span { background:linear-gradient(#fff,#deefff 68%,#c9d4f6); }
+.world .world-invite button { background:linear-gradient(145deg,#fff4be,#ffd5a7 48%,#e5b7ed); }
+.world .ice-drift { position:absolute; inset:0; overflow:hidden; pointer-events:none; }
+.ice-drift img { position:absolute; width:clamp(48px,9vw,135px); left:3%; bottom:13%; animation:ice-float 9s ease-in-out infinite alternate; }
+.ice-drift img + img { width:5%; left:87%; bottom:18%; animation-delay:-4s; }
+@keyframes ice-float { to { transform:translate(8px,-14px) rotate(4deg); } }
+@media(prefers-reduced-motion:reduce){ .ice-drift img { animation:none; } }
+
+.world .ice-guide { position:absolute; left:22%; bottom:9%; width:clamp(90px,15vw,210px); pointer-events:none; }
+.world .ice-guide picture { position:relative; z-index:1; display:block; }
+/* 看山脚下的浮冰底座：让他稳稳站在冰面上 */
+.world .ice-guide::before {
+  content:'';
+  position:absolute;
+  left:50%;
+  bottom:-3%;
+  width:118%;
+  height:18%;
+  transform:translateX(-50%);
+  border-radius:50%;
+  background:radial-gradient(ellipse at 50% 32%, #fff 0%, #f2fbff 42%, #d5ebfa 72%, #a9d3ee 100%);
+  box-shadow:0 6px 0 -1px #c9e4f3, 0 11px 0 -2px #a9cfe6, 0 16px 22px #2a6ba755, inset 0 -3px 6px #9cc8e4;
+}
+@media(max-width:800px){ .world .ice-guide { left:5%; bottom:26px; width:clamp(80px,25vw,150px); } }

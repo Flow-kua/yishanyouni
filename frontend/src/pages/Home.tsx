@@ -1,15 +1,34 @@
-import { GarmentArt, Icon } from '../components/Icon';
-import { Outfit, Page } from '../types';
+import { useState } from 'react';
+import { Icon } from '../components/Icon';
+import { WalkingGuide } from '../components/WalkingGuide';
+import type { Page } from '../types';
+import './world-map.css';
 
-export function Home({ count, outfits, onNavigate, onUpload, onOutfit }: { count: number; outfits: Outfit[]; onNavigate: (p: Page) => void; onUpload: () => void; onOutfit: (o: Outfit) => void }) {
-  return <><div className="home-greeting"><span className="eyebrow">每一件衣物，都值得被好好喜欢</span><span className="date-label">{new Date().toLocaleDateString('zh-CN', { month: 'long', day: 'numeric', weekday: 'long' })}</span></div>
-    <section className="hero"><div className="hero-copy"><span className="pill"><Icon name="stars" size={15} />从你的衣橱，走向今天</span><h1>穿上今天的<span>好心情。</span></h1><p>熟悉的衣物，也有新的可能。<br />整理、搭配、记录，让每一次出门都有故事。</p><div className="hero-actions"><button className="primary" onClick={() => onNavigate('nebula')}><Icon name="stars" size={18} />开始今天的搭配</button><button className="text-button" onClick={onUpload}><Icon name="plus" size={18} />添加一件衣物</button></div><div className="hero-stats"><span><strong>{count}</strong> 件珍藏衣物</span><i /><span><strong>{outfits.length}</strong> 段穿搭记忆</span></div></div>
-      <div className="hero-art" aria-label="衣物与穿搭星云插画" role="img"><div className="orbit orbit-one"/><div className="orbit orbit-two"/><div className="orbit-dot d1"/><div className="orbit-dot d2"/><span className="art-star s1">✧</span><span className="art-star s2">✧</span><div className="art-card art-shirt"><GarmentArt /><span>每一天，都有新灵感</span></div><div className="art-card art-pants"><GarmentArt type="pants" /></div><div className="art-card art-coat"><GarmentArt type="coat" /></div><div className="art-note"><Icon name="heart" size={17} /><span>喜欢的衣服，和喜欢的自己</span></div></div>
-    </section>
-    <div className="section-line home-section"><h2>你的小世界</h2><span className="muted">从一件衣物，连接生活的片段</span></div>
-    <div className="feature-grid">{([{ page: 'wardrobe', icon: 'hanger', title: '我的衣橱', text: '让每件喜欢的衣物，都有自己的位置。', label: `${count} 件衣物`, color: 'lavender' }, { page: 'nebula', icon: 'stars', title: '穿搭星云', text: '一点点选择，发现意想不到的搭配。', label: '自由探索', color: 'green' }, { page: 'memories', icon: 'book', title: '穿搭记忆', text: '收藏的不只穿搭，还有那天的心情。', label: `${outfits.length} 套穿搭`, color: 'peach' }] as const).map(f => <button className="feature-card" key={f.page} onClick={() => onNavigate(f.page)}><div className={`feature-icon ${f.color}`}><Icon name={f.icon} size={25} /></div><h3>{f.title}</h3><p>{f.text}</p><span>{f.label}</span></button>)}</div>
-    <div className="section-line home-section"><h2>最近的穿搭记忆</h2><button className="text-button" onClick={() => onNavigate('memories')}>查看全部</button></div>
-    {outfits.length ? <div className="memory-grid">{outfits.slice(0, 3).map(o => <button className="memory-card" key={o.id} onClick={() => onOutfit(o)}><div className="mini-collage">{o.items.slice(0, 3).map(c => <img src={c.image_url} alt={c.name} key={c.clothing_id} />)}</div><h3>{o.story?.title || '等你命名的一天'}</h3><p>{o.story?.content.slice(0, 60) || '搭配已留下，故事慢慢写。'}</p><span>{new Date(o.created_at).toLocaleDateString('zh-CN')}</span></button>)}</div> : <div className="memory-empty"><div className="empty-book"><Icon name="book" size={30} /></div><div><h3>第一段记忆，等你开启</h3><p>完成一次搭配，就能留下属于它的故事。</p></div><button className="secondary" onClick={() => onNavigate('nebula')}>去搭一套</button></div>}
-    <div className="home-bottom"><button onClick={() => onNavigate('liukanshan')}><Icon name="mountain" size={24} /><span><strong>去看看刘看山</strong><small>形象素材待授权 / 接入</small></span></button><button onClick={() => onNavigate('community')}><Icon name="community" size={24} /><span><strong>穿搭社区</strong><small>一些新的相遇，正在路上</small></span><span className="badge neutral">建设中</span></button></div>
-  </>;
+const islands = [
+  { id: 'wardrobe', title: '我的衣橱', icon: 'hanger' },
+  { id: 'liukanshan', title: '刘看山的小窝', icon: 'mountain' },
+  { id: 'nebula', title: '穿搭星云', icon: 'stars' },
+  { id: 'memories', title: '穿搭记忆', icon: 'book' },
+  { id: 'community', title: '穿搭社区', icon: 'community' },
+] as const;
+const destinations = [{ id: 'home', title: '世界地图', icon: 'stars' }, ...islands.filter(island => island.id !== 'liukanshan')] as const;
+
+export function Home({ onNavigate }: { onNavigate: (page: Page) => void }) {
+  const [notice, setNotice] = useState(false);
+  return <div className="world">
+    <header className="world-bar">
+      <a href="#home" className="world-brand"><Icon name="mountain" size={35}/><span>衣山有你<small>WEAR YOUR STORY</small></span></a>
+      <nav aria-label="世界导航">{destinations.map(item => <button key={item.id} aria-current={item.id === 'home' ? 'page' : undefined} onClick={() => onNavigate(item.id)}><Icon name={item.icon} size={20}/>{item.title}</button>)}</nav>
+      <div className="world-tools"><button aria-label="通知" aria-expanded={notice} onClick={() => setNotice(!notice)}><img className="ice-icon" src="/ice-v2/icons/bell.webp" alt="" /></button>
+      {notice && <span role="status">暂无新通知</span>}<button aria-label="进入刘看山的小窝" onClick={() => onNavigate('liukanshan')}><img className="ice-icon" src="/ice-v2/icons/avatar.webp" alt="" /></button></div>
+    </header>
+    <main className="world-scene" aria-label="幻想世界地图">
+      <div className="ice-drift" aria-hidden="true"><img src="/ice-v2/effects/jelly.webp" alt=""/><img src="/ice-v2/effects/spark.webp" alt=""/></div>
+      <div className="world-islands">{islands.map(island => <button className={'world-island wi-' + island.id} key={island.id} onClick={() => onNavigate(island.id)}>
+        <img src={'/ice-v2/islands/' + island.id + '.webp'} alt="" draggable={false}/><span><img className="ice-icon" src={'/ice-v2/icons/' + island.id + '.webp'} alt="" />{island.title}</span>
+      </button>)}</div>
+      <WalkingGuide className="ice-guide" label="刘看山" />
+      <div className="world-invite"><h1>和刘看山一起，<br/>穿进更大的风格世界</h1><button onClick={() => onNavigate('nebula')}>开始探索 <span aria-hidden="true">→</span></button></div>
+    </main>
+  </div>;
 }

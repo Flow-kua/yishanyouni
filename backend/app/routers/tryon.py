@@ -21,9 +21,6 @@ def execute(settings, adapter, tid):
         with connect(settings) as db:
             db.execute("INSERT INTO media (id,owner_id,filename,mime,created_at,claimed) VALUES (?,?,?,?,?,1)", (ref, OWNER, filename, "image/png", now()))
             db.execute("UPDATE tryon_tasks SET status='succeeded', result_ref=?, updated_at=? WHERE id=? AND owner_id=?", (ref, now(), tid, OWNER))
-    except TimeoutError:
-        with connect(settings) as db:
-            db.execute("UPDATE tryon_tasks SET status='failed', error='试衣生成超时，请重试', updated_at=? WHERE id=? AND owner_id=?", (now(), tid, OWNER))
     except Exception:
         with connect(settings) as db:
             db.execute("UPDATE tryon_tasks SET status='failed', error='模拟试衣未完成，请重试；套装与故事已保留', updated_at=? WHERE id=? AND owner_id=?", (now(), tid, OWNER))
