@@ -1,4 +1,5 @@
 from fastapi.testclient import TestClient
+import pytest
 
 from app.db import connect, initialize, now, uid
 from app.main import create_app
@@ -49,6 +50,28 @@ def test_create_generation_polls_to_success_and_adopt_writes_story(client):
     assert client.get(f"/api/stories/{sid}").json()["data"]["content"] == result["content"]
 
 
+def test_generation_prompt_is_stripped_and_passed_to_provider(client):
+    provider = story_provider(client)
+    saved_outfit = outfit(client, key="story-generation-prompt")
+    sid = saved_outfit["story"]["id"]
+
+    response = client.post(f"/api/stories/{sid}/generations", json={"prompt": "  海边散步，写得轻快一些  "})
+
+    assert response.status_code == 202
+    assert provider.calls[0][2] == "海边散步，写得轻快一些"
+
+
+def test_generation_prompt_is_limited_to_2000_characters(client):
+    provider = story_provider(client)
+    saved_outfit = outfit(client, key="story-generation-prompt-too-long")
+    sid = saved_outfit["story"]["id"]
+
+    response = client.post(f"/api/stories/{sid}/generations", json={"prompt": "x" * 2001})
+
+    assert response.status_code == 422
+    assert provider.calls == []
+
+
 def test_adopting_wrong_story_or_non_succeeded_generation_is_rejected(client, settings):
     story_provider(client)
     first = outfit(client, key="story-generation-one")
@@ -90,6 +113,24 @@ def test_generation_failure_keeps_story_and_manual_edit_works(client):
     assert client.patch(f"/api/stories/{sid}", json=manual).status_code == 200
     assert client.get(f"/api/stories/{sid}").json()["data"]["content"] == manual["content"]
     assert provider.calls
+
+
+def test_generation_timeout_marks_failed_without_exception_details(client):
+    provider = story_provider(client)
+
+    def timeout(*args, **kwargs):
+        raise TimeoutError("provider secret timeout details")
+
+    provider.generate = timeout
+    saved_outfit = outfit(client, key="story-generation-timeout")
+    sid = saved_outfit["story"]["id"]
+    generation_id = client.post(f"/api/stories/{sid}/generations").json()["data"]["id"]
+
+    failed = client.get(f"/api/story-generations/{generation_id}").json()["data"]
+
+    assert failed["status"] == "failed"
+    assert failed["error"] == "故事生成超时，请重试"
+    assert "provider secret" not in failed["error"]
 
 
 def test_initialize_marks_pending_story_generations_failed(client, settings):

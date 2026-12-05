@@ -5,7 +5,7 @@ from fastapi import APIRouter, BackgroundTasks, Request
 from ..common import fail, media_url, ok, owned
 from ..config import OWNER
 from ..db import connect, now, uid
-from ..schemas import Envelope, StoryAdoptIn, StoryGenerationOut, StoryOut
+from ..schemas import Envelope, StoryAdoptIn, StoryGenerationCreate, StoryGenerationOut, StoryOut
 
 router = APIRouter(tags=["故事生成"])
 
@@ -70,7 +70,7 @@ def _build_inputs(db, settings, story_id):
     return outfit_summary, effect_images
 
 
-def execute(settings, adapter, generation_id):
+def execute(settings, adapter, generation_id, prompt=""):
     try:
         with connect(settings) as db:
             generation = _owned_generation(db, generation_id)
@@ -78,7 +78,7 @@ def execute(settings, adapter, generation_id):
             outfit_summary, effect_images = _build_inputs(db, settings, generation["story_id"])
 
         # TODO(D): pre-allocate a media ref here when card image generation lands.
-        result = adapter.generate(outfit_summary, effect_images, "", card_image_path=None)
+        result = adapter.generate(outfit_summary, effect_images, prompt, card_image_path=None)
         title = result["title"]
         content = result["content"]
         card_image_ref = result.get("card_image_ref")
@@ -86,6 +86,12 @@ def execute(settings, adapter, generation_id):
             db.execute(
                 "UPDATE story_generations SET status='succeeded', title=?, content=?, card_image_ref=?, error=NULL, updated_at=? WHERE id=? AND owner_id=?",
                 (title, content, card_image_ref, now(), generation_id, OWNER),
+            )
+    except TimeoutError:
+        with connect(settings) as db:
+            db.execute(
+                "UPDATE story_generations SET status='failed', error='故事生成超时，请重试', updated_at=? WHERE id=? AND owner_id=?",
+                (now(), generation_id, OWNER),
             )
     except Exception:
         with connect(settings) as db:
@@ -96,7 +102,7 @@ def execute(settings, adapter, generation_id):
 
 
 @router.post("/api/stories/{sid}/generations", status_code=202, response_model=Envelope[StoryGenerationOut])
-def create(sid: str, request: Request, background: BackgroundTasks):
+def create(sid: str, request: Request, background: BackgroundTasks, body: StoryGenerationCreate | None = None):
     with connect(request.app.state.settings) as db:
         owned(db, "stories", sid)
         if "story" not in request.app.state.providers:
@@ -115,7 +121,8 @@ def create(sid: str, request: Request, background: BackgroundTasks):
             (generation_id, OWNER, sid, "pending", adapter.provider, int(adapter.is_mock), None, None, None, None, timestamp, timestamp),
         )
         result = _generation_view(_owned_generation(db, generation_id))
-    background.add_task(execute, request.app.state.settings, adapter, generation_id)
+    prompt = body.prompt if body and body.prompt is not None else ""
+    background.add_task(execute, request.app.state.settings, adapter, generation_id, prompt)
     return ok(result, "已创建故事生成任务")
 
 

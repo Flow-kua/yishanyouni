@@ -250,6 +250,10 @@ class StoryAdoptIn(Input):
     generation_id: Identifier
 
 
+class StoryGenerationCreate(Input):
+    prompt: Annotated[str, StringConstraints(strip_whitespace=True, max_length=2000)] | None = None
+
+
 class TryOnCreate(Input):
     outfit_id: Identifier
 

@@ -4,6 +4,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.db import connect, now, uid
+from app.config import Settings
 from app.main import create_app
 from conftest import garment, image_bytes, outfit, upload
 
@@ -119,6 +120,28 @@ def test_tryon_failure_retry_keeps_business_data(client):
     result = client.get(f"/api/tryon/tasks/{next_id}").json()["data"]
     assert next_id != tid and result["status"] == "succeeded" and result["is_mock"]
     assert client.get(result["result_url"]).headers["content-type"] == "image/png"
+
+
+def test_tryon_timeout_marks_failed_without_exception_details(client):
+    o = outfit(client, key="tryon-timeout")
+    adapter = client.app.state.providers["tryon"]
+
+    def timeout(*args, **kwargs):
+        raise TimeoutError("provider secret timeout details")
+
+    adapter.render = timeout
+    tid = client.post("/api/tryon/tasks", json={"outfit_id": o["id"]}).json()["data"]["id"]
+
+    failed = client.get(f"/api/tryon/tasks/{tid}").json()["data"]
+
+    assert failed["status"] == "failed"
+    assert failed["error"] == "试衣生成超时，请重试"
+    assert "provider secret" not in failed["error"]
+
+
+def test_unregistered_provider_fails_settings_startup(tmp_path):
+    with pytest.raises(ValueError, match=r"recognition_provider=.*mock"):
+        Settings(data_dir=tmp_path / "data", recognition_provider="not-registered")
 
 
 def test_assistant_context_selection_and_clear(client):
