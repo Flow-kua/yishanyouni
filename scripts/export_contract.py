@@ -9,5 +9,5 @@ sys.path.insert(0, str(project_root / "backend"))
 from app.main import app  # noqa: E402
 
 output = project_root / "contracts" / "openapi.json"
-output.write_text(json.dumps(app.openapi(), ensure_ascii=False, indent=2) + "\n")
+output.write_text(json.dumps(app.openapi(), ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 print(f"已导出实际 API 契约：{output}")
