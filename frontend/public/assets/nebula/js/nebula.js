@@ -8,6 +8,8 @@
 
   var svgCheck = '<svg viewBox="0 0 12 12" fill="none"><path d="M2.2 6.3 4.8 8.8 9.8 3.4" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   var STYLE_OPTIONS = ["星云漫游", "通勤极简", "周末松弛"];
+  var MAX_OUTFIT_ITEMS = 20;
+  var DRAFT_PREFIX = "yishan-nebula-draft:";
 
   var state = {
     inited: false,
@@ -55,13 +57,34 @@
       style: state.style,
     };
   }
+  function readDraft(coreId) {
+    try { return JSON.parse(sessionStorage.getItem(DRAFT_PREFIX + coreId) || "null"); }
+    catch (e) { return null; }
+  }
+  function saveDraft() {
+    if (!state.core) return;
+    try {
+      sessionStorage.setItem(DRAFT_PREFIX + state.core.id, JSON.stringify({
+        selectedIds: state.selected,
+        style: state.style,
+        attr: state.attr,
+      }));
+    } catch (e) { /* 浏览器存储不可用时保留当前页面的选择 */ }
+  }
+  function forgetDraft(coreId) {
+    try { sessionStorage.removeItem(DRAFT_PREFIX + coreId); } catch (e) {}
+  }
+  function remainingSlots() {
+    return MAX_OUTFIT_ITEMS - 1 - state.selected.length;
+  }
   function adoptItems(ids) {
     if (!state.open || state.applying) return [];
     var added = [];
+    var limit = Math.min(4, remainingSlots());
     (ids || []).forEach(function (id) {
-      if (!id || id === state.core.id || state.selected.indexOf(id) >= 0) return;
+      if (!id || id === state.core.id || state.selected.indexOf(id) >= 0 || added.indexOf(id) >= 0) return;
       if (!window.Wardrobe.byId[id]) return;
-      if (added.length >= 4) return;
+      if (added.length >= limit) return;
       added.push(id);
     });
     if (!added.length) return [];
@@ -292,6 +315,7 @@
     renderNodes();
     renderLinks();
     renderSelection();
+    saveDraft();
   }
 
   /* ------------------------------------------------------------
@@ -327,6 +351,10 @@
       state.selected.splice(idx, 1);
       window.UI.toast("info", "已移出搭配", "可以撤销，或重新点击该衣物。");
     } else {
+      if (remainingSlots() <= 0) {
+        window.UI.toast("info", "搭配最多选 20 件", "先移出一件，再加入新的衣物。");
+        return;
+      }
       pushHistory();
       state.selected.push(id);
       var item = window.Wardrobe.byId[id];
@@ -760,13 +788,14 @@
     if (state.open) return;
     state.core = core;
     state.selected = [];
-    if (preset && preset.selectedIds) {
-      preset.selectedIds.forEach(function (id) {
-        if (id !== core.id && state.selected.indexOf(id) < 0 && window.Wardrobe.byId[id]) state.selected.push(id);
+    var draft = readDraft(core.id) || preset;
+    if (draft && Array.isArray(draft.selectedIds)) {
+      draft.selectedIds.forEach(function (id) {
+        if (id !== core.id && state.selected.indexOf(id) < 0 && window.Wardrobe.byId[id] && state.selected.length < MAX_OUTFIT_ITEMS - 1) state.selected.push(id);
       });
     }
-    state.attr = "color_group";
-    state.style = preset && STYLE_OPTIONS.indexOf(preset.style) >= 0 ? preset.style : "星云漫游";
+    state.attr = draft && window.Wardrobe.attrs.some(function (def) { return def.key === draft.attr; }) ? draft.attr : "color_group";
+    state.style = draft && STYLE_OPTIONS.indexOf(draft.style) >= 0 ? draft.style : "星云漫游";
     state.history = [];
     state.pos = {};
     state.nodePress = null;
@@ -932,6 +961,8 @@
     isOpen: function () { return state.open; },
     getSelection: getSelection,
     adoptItems: adoptItems,
+    remainingSlots: remainingSlots,
+    forgetDraft: forgetDraft,
     _state: state,
   };
 })();

@@ -3258,3 +3258,5 @@ kbd {
 .is-embedded .topbar .nav a,
 .is-embedded .top-actions .avatar { display: none; }
 .is-embedded .topbar .nav { position: static; transform: none; order: 0; width: auto; margin-left: 0; }
+.aif-sources { margin: 8px 0; padding-left: 18px; }
+.aif-sources a { color: #4f4786; text-decoration: underline; }

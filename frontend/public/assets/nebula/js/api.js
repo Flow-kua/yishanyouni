@@ -408,6 +408,7 @@
     if (mode === "live") {
       const data = await request("/stylist/recommend", {
         method: "POST",
+        timeout: 50000,
         body: {
           text: text,
           selected_ids: selectedIds,
