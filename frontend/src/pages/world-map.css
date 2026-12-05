@@ -50,7 +50,19 @@
 @keyframes ice-float { to { transform:translate(8px,-14px) rotate(4deg); } }
 @media(prefers-reduced-motion:reduce){ .ice-drift img { animation:none; } }
 
-.world .ice-guide { position:absolute; left:22%; bottom:3%; width:clamp(90px,15vw,210px); pointer-events:none; filter:drop-shadow(0 6px 8px #29447855); animation:guide-bob 4.2s ease-in-out infinite; }
-@media(max-width:800px){ .world .ice-guide { left:5%; bottom:18px; width:clamp(80px,25vw,150px); } }
-@keyframes guide-bob { 50% { transform:translateY(-8px) rotate(-2deg); } }
-@media(prefers-reduced-motion:reduce){ .world .ice-guide { animation:none; } }
+.world .ice-guide { position:absolute; left:22%; bottom:9%; width:clamp(90px,15vw,210px); pointer-events:none; }
+.world .ice-guide picture { position:relative; z-index:1; display:block; }
+/* 看山脚下的浮冰底座：让他稳稳站在冰面上 */
+.world .ice-guide::before {
+  content:'';
+  position:absolute;
+  left:50%;
+  bottom:-3%;
+  width:118%;
+  height:18%;
+  transform:translateX(-50%);
+  border-radius:50%;
+  background:radial-gradient(ellipse at 50% 32%, #fff 0%, #f2fbff 42%, #d5ebfa 72%, #a9d3ee 100%);
+  box-shadow:0 6px 0 -1px #c9e4f3, 0 11px 0 -2px #a9cfe6, 0 16px 22px #2a6ba755, inset 0 -3px 6px #9cc8e4;
+}
+@media(max-width:800px){ .world .ice-guide { left:5%; bottom:26px; width:clamp(80px,25vw,150px); } }
