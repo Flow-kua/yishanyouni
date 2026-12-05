@@ -4,10 +4,10 @@
 .guide-walk img { display: block; width: 100%; }
 .guide-walk__img {
   object-fit: contain;
-  filter: drop-shadow(0 6px 5px #08295955);
-  /* 位置由 JS 逐帧控制，不加 transition，避免平滑漂移感 */
+  filter: drop-shadow(0 8px 10px #08295966);
+  transition: transform 1.6s cubic-bezier(.45, .05, .55, .95);
   will-change: transform;
 }
 @media (prefers-reduced-motion: reduce) {
-  .guide-walk__img { transform: none !important; }
+  .guide-walk__img { transition: none; }
 }
