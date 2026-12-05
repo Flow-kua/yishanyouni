@@ -4,7 +4,7 @@ import { Outfit, Story, TryOnTask } from '../types';
 import { Icon } from './Icon';
 import { Modal, Notice } from './Modal';
 
-export const taskLabels = { pending: '等待生成', processing: '正在制作衣物拼图', succeeded: '模拟拼图已完成', failed: '模拟试衣未完成' };
+const taskLabels = { pending: '等待生成', processing: '正在生成试衣效果', succeeded: '试衣效果已生成', failed: '试衣未完成' };
 
 export function OutfitDetail({ initial, onClose, onChanged }: { initial: Outfit; onClose: () => void; onChanged: () => void }) {
   const [outfit, setOutfit] = useState(initial);
@@ -37,10 +37,15 @@ export function OutfitDetail({ initial, onClose, onChanged }: { initial: Outfit;
   const close = () => { const s = outfit.story; if (s && (s.title !== title || s.content !== content || s.date !== date) && !window.confirm('故事还没有保存，确定关闭？')) return; onClose(); };
   return <Modal title="每一次穿搭，都有一段故事" onClose={close} wide>
     {error && <Notice retry={() => void refresh()}>{error}</Notice>}
-    <div className="outfit-detail"><div><div className="outfit-preview">{task?.result_url && task.status === 'succeeded' ? <img src={task.result_url} alt="模拟衣物拼图，不是真人试衣" /> : <div className="collage">{outfit.items.map(c => <img key={c.clothing_id} src={c.image_url} alt={c.name} />)}</div>}<span className="badge">Mock · 衣物拼图</span></div>
-      <p className="muted">{task ? taskLabels[task.status] : '还没有创建模拟试衣任务'}</p>{task?.error && <p className="error-text">{task.error}</p>}<p className="fine-print">这是衣物组合预览，不是真人试衣。生成状态不会影响故事保存。</p>
-      <button className="secondary" disabled={busy || task?.status === 'pending' || task?.status === 'processing'} onClick={() => void tryon()}><Icon name="refresh" size={16} />{task?.status === 'failed' ? '重试模拟试衣' : task ? '重新生成拼图' : '生成模拟拼图'}</button>
+    <div className="outfit-detail"><div><div className="outfit-preview">
+      {task?.result_url && task.status === 'succeeded' ? <img src={task.result_url} alt={task.is_mock ? '模拟衣物拼图' : '试衣效果'} /> : <div className="collage">{outfit.items.map(c => <img key={c.clothing_id} src={c.image_url} alt={c.name} />)}</div>}
+      {task?.is_mock && <span className="badge">模拟试衣</span>}
+    </div>
+      <p className="muted">{task ? taskLabels[task.status] : '还没有创建试衣任务'}</p>{task?.error && <p className="error-text">{task.error}</p>}
+      <button className="secondary" disabled={busy || task?.status === 'pending' || task?.status === 'processing'} onClick={() => void tryon()}><Icon name="refresh" size={16} />{task?.status === 'failed' ? '重试试衣' : task ? '重新生成试衣效果' : '发起试衣'}</button>
       <h3>这次穿了什么</h3><div className="item-tags">{outfit.items.map(c => <span key={c.clothing_id}>{c.name}{c.deleted_at && <small> · 已移出衣橱</small>}</span>)}</div>
-    </div><div>{outfit.story ? <form onSubmit={save} className="form-stack"><label>故事标题<input maxLength={120} value={title} onChange={e => { setTitle(e.target.value); setNotice(''); }} placeholder="为这一天取个名字，也可以留空" /></label><label>记忆日期<input required type="date" value={date} onChange={e => { setDate(e.target.value); setNotice(''); }} /></label><label>想留下的故事<textarea rows={7} maxLength={10000} value={content} onChange={e => { setContent(e.target.value); setNotice(''); }} placeholder="天气、遇见的人，或只是今天的好心情……" /></label><p className="fine-print">只属于你的本地记录 · {content.length}/10000</p>{notice && <p className="success-text" role="status">{notice}</p>}<button className="primary" disabled={busy}>保存故事</button><button className="text-button danger" type="button" disabled={busy} onClick={() => void deleteStory()}>删除故事卡片</button></form> : <div className="empty-state"><Icon name="book" size={36} /><h3>穿搭还在，故事可以重新开始</h3><p>为这套搭配创建一张新的空白卡片。</p><button className="primary" disabled={busy} onClick={() => void createStory()}>创建故事卡片</button></div>}</div></div>
+    </div><div>
+      {outfit.story?.card_image_ref && <img className="saved-story-card" src={`/api/media/${encodeURIComponent(outfit.story.card_image_ref)}`} alt="故事卡片图" />}
+      {outfit.story ? <form onSubmit={save} className="form-stack"><label>故事标题<input maxLength={120} value={title} onChange={e => { setTitle(e.target.value); setNotice(''); }} placeholder="为这一天取个名字，也可以留空" /></label><label>记忆日期<input required type="date" value={date} onChange={e => { setDate(e.target.value); setNotice(''); }} /></label><label>想留下的故事<textarea rows={7} maxLength={10000} value={content} onChange={e => { setContent(e.target.value); setNotice(''); }} placeholder="天气、遇见的人，或只是今天的好心情……" /></label><p className="fine-print">只属于你的本地记录 · {content.length}/10000</p>{notice && <p className="success-text" role="status">{notice}</p>}<button className="primary" disabled={busy}>保存故事</button><button className="text-button danger" type="button" disabled={busy} onClick={() => void deleteStory()}>删除故事卡片</button></form> : <div className="empty-state"><Icon name="book" size={36} /><h3>穿搭还在，故事可以重新开始</h3><p>为这套搭配创建一张新的空白卡片。</p><button className="primary" disabled={busy} onClick={() => void createStory()}>创建故事卡片</button></div>}</div></div>
   </Modal>;
 }

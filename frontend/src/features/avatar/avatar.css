@@ -11,6 +11,7 @@
 .inside-liukanshan .is-brand{display:flex;align-items:center;gap:9px;color:#22224e;text-decoration:none;font-size:22px;font-weight:800;line-height:1.1}
 .inside-liukanshan .is-brand svg{fill:#ffcb84;color:#9180d8}.inside-liukanshan .is-brand small{display:block;font-size:9px;letter-spacing:1px}
 .inside-liukanshan .is-tools{display:flex;align-items:center;gap:12px;position:relative}.inside-liukanshan .is-tools button{border-radius:50%;height:38px;width:38px}.inside-liukanshan .is-tools button:last-child{background:#eee8ff}.inside-liukanshan .is-tools small{position:absolute;right:0;top:110%;white-space:nowrap;background:white;padding:8px 16px;border-radius:12px}
+.inside-liukanshan .is-nebula-link{display:inline-flex;align-items:center;gap:5px;color:#493b91;font-size:.875rem;white-space:nowrap}
 .inside-liukanshan .is-stage{padding:24px 3.4% 55px;position:relative;isolation:isolate;min-height:calc(100svh - 64px);background:#7894ce var(--ice-scene) center/cover fixed}
 .inside-liukanshan .is-heading{display:flex;align-items:center;gap:26px;position:relative;z-index:1;margin-bottom:26px}
 .inside-liukanshan .is-heading a{background:linear-gradient(135deg,#f9ffffed,#bedcffea);padding:9px 19px;border:2px solid white;border-radius:40px;color:#253c65;text-decoration:none;font-weight:650;box-shadow:0 0 16px #93deff8a;transition:transform .2s}

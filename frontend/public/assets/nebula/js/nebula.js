@@ -275,17 +275,17 @@
     }).join("");
 
     if (!items.length) {
-      html += '<div class="sp-empty">点击 L2 衣物节点加入搭配<br/>至少再加入一件，才能应用这套搭配</div>';
+      html += '<div class="sp-empty">可以应用核心单品，也可以点击 L2 衣物节点继续搭配。</div>';
     }
     els.spList.innerHTML = html;
 
     els.undoBtn.disabled = !state.history.length || state.applying;
     els.clearBtn.disabled = !items.length || state.applying;
-    els.applyBtn.disabled = !items.length || state.applying;
+    els.applyBtn.disabled = state.applying;
 
     els.spNote.textContent = items.length
       ? "本次搭配共 " + rows.length + " 件，应用后同步到右侧预览。"
-      : "核心单品会始终保留，至少再加入一件。";
+      : "当前已选 1 件核心单品。";
   }
 
   function renderAll() {
@@ -362,12 +362,8 @@
   }
 
   async function apply() {
-    if (state.applying) return;
+    if (state.applying || !state.core) return;
     var items = [state.core].concat(selectedItems());
-    if (items.length < 2) {
-      window.UI.toast("error", "还差一件", "至少选择两件衣物（含核心单品）才能应用搭配。");
-      return;
-    }
     state.applying = true;
     els.applyBtn.classList.add("is-loading");
     els.applyBtn.disabled = true;
