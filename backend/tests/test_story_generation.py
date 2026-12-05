@@ -67,6 +67,7 @@ def test_adopting_wrong_story_or_non_succeeded_generation_is_rejected(client, se
 
 
 def test_missing_story_provider_returns_502(client):
+    del client.app.state.providers["story"]
     saved_outfit = outfit(client)
     sid = saved_outfit["story"]["id"]
     response = client.post(f"/api/stories/{sid}/generations")
