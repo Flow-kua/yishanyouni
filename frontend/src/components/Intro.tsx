@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import './intro.css';
 
 const welcomes = [
@@ -10,21 +10,28 @@ const welcomes = [
   '新的故事，从这一套穿搭开始。',
 ];
 
+const actions = [
+  { name: 'greet', src: '/ice-v2/characters/intro/greet.jpg' },
+  { name: 'standby', src: '/ice-v2/characters/intro/standby.jpg' },
+  { name: 'computer', src: '/ice-v2/characters/intro/computer.jpg' },
+  { name: 'sway', src: '/ice-v2/characters/intro/sway.jpg' },
+  { name: 'sleepy', src: '/ice-v2/characters/intro/sleepy.jpg' },
+  { name: 'dribble', src: '/ice-v2/characters/intro/dribble.jpg' },
+];
+
 export function Intro({ onDone }: { onDone: () => void }) {
   const welcome = useMemo(() => welcomes[Math.floor(Math.random() * welcomes.length)], []);
+  const action = useMemo(() => actions[Math.floor(Math.random() * actions.length)], []);
   const [leaving, setLeaving] = useState(false);
 
-  useEffect(() => {
-    const start = window.setTimeout(() => setLeaving(true), 4600);
-    const end = window.setTimeout(onDone, 5300);
-    return () => {
-      window.clearTimeout(start);
-      window.clearTimeout(end);
-    };
-  }, [onDone]);
+  const close = useCallback(() => {
+    if (leaving) return;
+    setLeaving(true);
+    window.setTimeout(onDone, 520);
+  }, [leaving, onDone]);
 
   return (
-    <div className={'intro' + (leaving ? ' is-leaving' : '')} onClick={onDone} role="presentation">
+    <div className={'intro' + (leaving ? ' is-leaving' : '')} onClick={close} role="presentation">
       <div className="intro-sky" aria-hidden="true" />
       <div className="intro-snow" aria-hidden="true">
         {Array.from({ length: 18 }, (_, i) => (
@@ -32,17 +39,13 @@ export function Intro({ onDone }: { onDone: () => void }) {
         ))}
       </div>
       <div className="intro-stage" aria-hidden="true">
-        <div className="intro-floe" />
-        <picture>
-          <source media="(prefers-reduced-motion: reduce)" srcSet="/ice-v2/characters/idle.png" />
-          <img className="intro-hero" src="/ice-v2/characters/idle.gif" alt="" />
-        </picture>
+        <img className="intro-hero" data-action={action.name} src={action.src} alt="" />
         <div className="intro-sparks"><i>✦</i><i>❄</i><i>✧</i><i>❄</i></div>
       </div>
       <div className="intro-copy">
         <h1>衣山有你</h1>
         <p className="intro-welcome">{welcome}</p>
-        <p className="intro-hint">点击任意处跳过</p>
+        <p className="intro-hint">点击任意处 · 进入世界地图</p>
       </div>
     </div>
   );

@@ -19,8 +19,8 @@ function pendingSubmission(): { payload: string; key: string } | null { try { co
 
 export function App() {
   const [page, setPage] = useState<Page>(currentPage);
-  const [intro, setIntro] = useState(() => sessionStorage.getItem('yishan-intro-seen') !== '1');
-  const finishIntro = useCallback(() => { sessionStorage.setItem('yishan-intro-seen', '1'); setIntro(false); }, []);
+  const [intro, setIntro] = useState(true);
+  const finishIntro = useCallback(() => setIntro(false), []);
   const [clothes, setClothes] = useState<Clothing[]>([]);
   const [outfits, setOutfits] = useState<Outfit[]>([]);
   const [drafts, setDrafts] = useState<Draft[]>([]);
