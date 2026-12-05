@@ -9,6 +9,7 @@ import { ClothingDetail } from '../components/ClothingDetail';
 import { OutfitDetail } from '../components/OutfitDetail';
 import { AvatarPage } from '../features/avatar/AvatarPage';
 import { Intro } from '../components/Intro';
+import { useSiteAudio } from '../hooks/useSiteAudio';
 import { Home } from './Home';
 import { Nebula } from './Nebula';
 
@@ -21,6 +22,7 @@ export function App() {
   const [page, setPage] = useState<Page>(currentPage);
   const [intro, setIntro] = useState(true);
   const finishIntro = useCallback(() => setIntro(false), []);
+  useSiteAudio(intro);
   const [clothes, setClothes] = useState<Clothing[]>([]);
   const [outfits, setOutfits] = useState<Outfit[]>([]);
   const [drafts, setDrafts] = useState<Draft[]>([]);
