@@ -1,6 +1,6 @@
 import { FormEvent, useEffect, useRef, useState } from 'react';
 import { api, errorText, json } from '../services/api';
-import { categories, Category, Clothing, Draft } from '../types';
+import { categories, Category, Clothing, colorGroups, ColorGroup, Draft, fits, Fit, materials, Material, OccasionTag, occasionTags, Pattern, patterns, SeasonTag, seasonTags, StyleTag, styleTags } from '../types';
 import { Icon } from './Icon';
 import { Modal, Notice } from './Modal';
 
@@ -11,6 +11,13 @@ export function UploadModal({ initial, maxMB, onClose, onSaved }: { initial: Dra
   const [name, setName] = useState(initial?.suggestions.name || '');
   const [category, setCategory] = useState<Category>(initial?.suggestions.category || '其他');
   const [color, setColor] = useState(initial?.suggestions.color || '');
+  const [material, setMaterial] = useState<Material | null>(initial?.suggestions.material ?? null);
+  const [pattern, setPattern] = useState<Pattern | null>(initial?.suggestions.pattern ?? null);
+  const [style, setStyle] = useState<StyleTag[] | null>(initial?.suggestions.style ?? null);
+  const [season, setSeason] = useState<SeasonTag[] | null>(initial?.suggestions.season ?? null);
+  const [occasion, setOccasion] = useState<OccasionTag[] | null>(initial?.suggestions.occasion ?? null);
+  const [fit, setFit] = useState<Fit | null>(initial?.suggestions.fit ?? null);
+  const [colorGroup, setColorGroup] = useState<ColorGroup | null>(initial?.suggestions.color_group ?? null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const picker = useRef<HTMLInputElement>(null);
@@ -30,13 +37,16 @@ export function UploadModal({ initial, maxMB, onClose, onSaved }: { initial: Dra
       const result = await api<Draft>('/clothes/recognitions', { method: 'POST', body: form });
       setDraft(result); setFile(null); setPreview('');
       setName(result.suggestions.name); setCategory(result.suggestions.category); setColor(result.suggestions.color);
+      setMaterial(result.suggestions.material ?? null); setPattern(result.suggestions.pattern ?? null);
+      setStyle(result.suggestions.style ?? null); setSeason(result.suggestions.season ?? null); setOccasion(result.suggestions.occasion ?? null);
+      setFit(result.suggestions.fit ?? null); setColorGroup(result.suggestions.color_group ?? null);
     } catch (e) { setError(errorText(e)); } finally { setBusy(false); }
   }
 
   async function save(e: FormEvent) {
     e.preventDefault(); if (!draft || busy) return;
     setBusy(true); setError('');
-    try { onSaved(await api<Clothing>('/clothes', json('POST', { image_ref: draft.image_ref, name, category, color }))); }
+    try { onSaved(await api<Clothing>('/clothes', json('POST', { image_ref: draft.image_ref, name, category, color, material, pattern, style, season, occasion, fit, color_group: colorGroup }))); }
     catch (e) { setError(errorText(e)); } finally { setBusy(false); }
   }
 
@@ -52,6 +62,11 @@ export function UploadModal({ initial, maxMB, onClose, onSaved }: { initial: Dra
     {draft && <><div className="mock-note"><span className="badge">模拟识别</span><p>{draft.error || '没有分析图片内容。以下为默认建议，请确认或手动修改。'}</p><button className="text-button" disabled={busy} onClick={() => void recognize()}>重试识别</button></div>
       <form onSubmit={save} className="form-stack"><label>衣物名称<input required maxLength={100} value={name} onChange={e => setName(e.target.value)} placeholder="例如：周末的白色衬衫" /></label>
         <div className="form-row"><label>类别<select aria-label="类别" value={category} onChange={e => setCategory(e.target.value as Category)}>{categories.map(c => <option key={c}>{c}</option>)}</select></label><label>颜色<input required maxLength={100} value={color} onChange={e => setColor(e.target.value)} placeholder="例如：奶白" /></label></div>
+        <div className="form-row"><label>材质<select aria-label="材质" value={material ?? ''} onChange={e => setMaterial(e.target.value ? e.target.value as Material : null)}><option value="">未填写</option>{materials.map(value => <option key={value} value={value}>{value}</option>)}</select></label><label>图案<select aria-label="图案" value={pattern ?? ''} onChange={e => setPattern(e.target.value ? e.target.value as Pattern : null)}><option value="">未填写</option>{patterns.map(value => <option key={value} value={value}>{value}</option>)}</select></label></div>
+        <div className="form-row"><label>版型<select aria-label="版型" value={fit ?? ''} onChange={e => setFit(e.target.value ? e.target.value as Fit : null)}><option value="">未填写</option>{fits.map(value => <option key={value} value={value}>{value}</option>)}</select></label><label>色系<select aria-label="色系" value={colorGroup ?? ''} onChange={e => setColorGroup(e.target.value ? e.target.value as ColorGroup : null)}><option value="">未填写</option>{colorGroups.map(value => <option key={value} value={value}>{value}</option>)}</select></label></div>
+        <label>风格<div className="filters">{styleTags.map(value => <button type="button" key={value} className={style?.includes(value) ? 'active' : ''} onClick={() => setStyle(current => { const next = current ?? []; const updated = next.includes(value) ? next.filter(item => item !== value) : [...next, value]; return updated.length ? updated : null; })}>{value}</button>)}</div></label>
+        <label>季节<div className="filters">{seasonTags.map(value => <button type="button" key={value} className={season?.includes(value) ? 'active' : ''} onClick={() => setSeason(current => { const next = current ?? []; const updated = next.includes(value) ? next.filter(item => item !== value) : [...next, value]; return updated.length ? updated : null; })}>{value}</button>)}</div></label>
+        <label>场合<div className="filters">{occasionTags.map(value => <button type="button" key={value} className={occasion?.includes(value) ? 'active' : ''} onClick={() => setOccasion(current => { const next = current ?? []; const updated = next.includes(value) ? next.filter(item => item !== value) : [...next, value]; return updated.length ? updated : null; })}>{value}</button>)}</div></label>
         <button className="primary full" disabled={busy || !name.trim() || !color.trim()} type="submit"><Icon name="plus" size={18} />确认并加入衣橱</button></form></>}
     <p className="fine-print">照片保存在本机。未确认的上传可在衣橱「待确认照片」中继续编辑。</p>
   </Modal>;
