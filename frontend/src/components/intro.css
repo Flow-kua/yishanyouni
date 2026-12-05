@@ -1,0 +1,146 @@
+.intro {
+  position: fixed;
+  inset: 0;
+  z-index: 999;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  color: #fff;
+  background: #0b2a58;
+  font-family: "ZCOOL KuaiLe", "YouYuan", sans-serif;
+  transition: opacity .7s ease, transform .7s ease;
+  cursor: pointer;
+}
+.intro.is-leaving { opacity: 0; transform: scale(1.06); pointer-events: none; }
+.intro::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, #061a3ba8 0%, transparent 34%, #061a3bc9 100%);
+  pointer-events: none;
+}
+.intro-sky {
+  position: absolute;
+  inset: -4%;
+  background: url('/ice-v2/backgrounds/intro-aurora.webp') center/cover no-repeat;
+  animation: intro-sky 14s ease-in-out infinite alternate;
+}
+.intro-snow i {
+  position: absolute;
+  top: -8%;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 10px #d8f4ff;
+  opacity: .75;
+  animation: intro-snow linear infinite;
+}
+.intro-stage {
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  bottom: 14%;
+  transform: translateX(-50%);
+  width: min(30vw, 300px);
+  height: min(30vw, 300px);
+  display: grid;
+  place-items: center;
+}
+.intro-hero {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 16px 20px #08295999);
+  /* 素材本身是逐帧动图，只做一次性入场旋转，不再叠加 CSS 模拟动作 */
+  animation: intro-appear 1.1s cubic-bezier(.22,.9,.27,1) both;
+}
+.intro-sparks { position: absolute; inset: 0; }
+.intro-sparks i {
+  position: absolute;
+  color: #e9faff;
+  font-style: normal;
+  font-size: clamp(15px, 2.4vw, 26px);
+  text-shadow: 0 0 12px #9ceaff;
+  opacity: 0;
+  animation: intro-spark 2.4s ease-in-out infinite;
+}
+.intro-sparks i:nth-child(1) { left: 8%;  top: 26%; animation-delay: .9s; }
+.intro-sparks i:nth-child(2) { right: 9%; top: 38%; animation-delay: 1.5s; }
+.intro-sparks i:nth-child(3) { left: 14%; bottom: 24%; animation-delay: 2.1s; }
+.intro-sparks i:nth-child(4) { right: 17%; bottom: 19%; animation-delay: 2.7s; }
+.intro-copy {
+  position: absolute;
+  z-index: 2;
+  /* 放在顶部星空区，避开浮冰上的刘看山 */
+  top: clamp(28px, 6vh, 64px);
+  text-align: center;
+  text-shadow: 0 3px 14px #062352;
+}
+.intro-copy h1 {
+  margin: 0;
+  font-size: clamp(38px, 7vw, 86px);
+  letter-spacing: .14em;
+  opacity: 0;
+  animation: intro-text .9s ease .3s forwards;
+}
+.intro-welcome {
+  margin: 12px 0 0;
+  font-size: clamp(15px, 2.2vw, 24px);
+  color: #f1fbff;
+  opacity: 0;
+  animation: intro-text .8s ease 2.1s forwards;
+}
+.intro-hint {
+  margin: 18px 0 0;
+  font-size: 12px;
+  letter-spacing: .18em;
+  color: #cfe9ff;
+  opacity: 0;
+  animation: intro-text .8s ease 3s forwards;
+}
+@keyframes intro-sky { to { transform: scale(1.08) translateX(-1%); } }
+@keyframes intro-snow { to { transform: translateY(112vh) translateX(28px); } }
+@keyframes intro-appear {
+  0%   { opacity: 0; transform: translateY(52px) scale(.45) rotate(-80deg); }
+  60%  { opacity: 1; transform: translateY(-6px) scale(1.04) rotate(4deg); }
+  100% { opacity: 1; transform: translateY(0) scale(1) rotate(0deg); }
+}
+@keyframes action-greet {
+  0%, 100% { transform: rotate(0) translateY(0); }
+  25% { transform: rotate(-8deg) translateY(-10px); }
+  50% { transform: rotate(8deg) translateY(-10px); }
+  75% { transform: rotate(-4deg); }
+}
+@keyframes action-standby { 50% { transform: translateY(-7px) scale(1.02); } }
+@keyframes action-computer {
+  0%, 100% { transform: rotate(0); }
+  40% { transform: rotate(-5deg) translateY(-3px); }
+  70% { transform: rotate(4deg); }
+}
+@keyframes action-sway { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(6deg); } }
+@keyframes action-sleepy {
+  0%, 100% { transform: rotate(0) scaleY(1); }
+  45%, 60% { transform: rotate(3deg) scaleY(.93); }
+}
+@keyframes action-dribble {
+  0%, 100% { transform: translateY(0) rotate(0); }
+  30% { transform: translateY(-18px) rotate(5deg); }
+  60% { transform: translateY(0) rotate(-4deg); }
+  80% { transform: translateY(-8px); }
+}
+@keyframes intro-spark {
+  0%, 100% { opacity: 0; transform: scale(.6) rotate(0deg); }
+  50% { opacity: 1; transform: scale(1.15) rotate(35deg); }
+}
+@keyframes intro-text { to { opacity: 1; transform: translateY(0); } }
+.intro-copy h1, .intro-welcome, .intro-hint { transform: translateY(14px); }
+@media (max-width: 760px) {
+  .intro-stage { width: 46vw; height: 46vw; bottom: 20%; }
+  .intro-copy { top: clamp(16px, 3.5vh, 32px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .intro *, .intro *::before, .intro *::after { animation: none !important; }
+  .intro-copy h1, .intro-welcome, .intro-hint { opacity: 1; transform: none; }
+}

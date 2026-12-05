@@ -16,7 +16,7 @@ def create(body: StoryCreate, request: Request):
         owned(db, "outfits", body.outfit_id)
         sid, timestamp = uid(), now()
         try:
-            db.execute("INSERT INTO stories (id, owner_id, outfit_id, title, content, date, created_at, updated_at, card_image_ref) VALUES (?,?,?,?,?,?,?,?,?)", (sid, OWNER, body.outfit_id, "", "", timestamp[:10], timestamp, timestamp, None))
+            db.execute("INSERT INTO stories VALUES (?,?,?,?,?,?,?,?)", (sid, OWNER, body.outfit_id, "", "", timestamp[:10], timestamp, timestamp))
         except sqlite3.IntegrityError:
             fail(409, "STORY_EXISTS", "这套穿搭已有故事卡片")
         return ok(owned(db, "stories", sid), "已创建空白故事卡片")

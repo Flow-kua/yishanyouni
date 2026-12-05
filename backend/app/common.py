@@ -1,20 +1,6 @@
-import json
-from typing import get_args
-
 from fastapi import HTTPException
 
 from .config import OWNER
-from .schemas import ColorGroup, Fit, Material, OccasionTag, Pattern, SeasonTag, StyleTag
-
-_CLOTHING_VALUES = {
-    "material": set(get_args(Material)),
-    "pattern": set(get_args(Pattern)),
-    "style": set(get_args(StyleTag)),
-    "season": set(get_args(SeasonTag)),
-    "occasion": set(get_args(OccasionTag)),
-    "fit": set(get_args(Fit)),
-    "color_group": set(get_args(ColorGroup)),
-}
 
 
 def fail(status, code, message):
@@ -40,23 +26,7 @@ def media_url(ref):
 
 
 def clothing_view(row):
-    clothing = dict(row)
-    for field in ("material", "pattern", "fit", "color_group"):
-        value = clothing.get(field)
-        if value is not None and (not isinstance(value, str) or value not in _CLOTHING_VALUES[field]):
-            clothing[field] = None
-    for field in ("style", "season", "occasion"):
-        value = clothing.get(field)
-        if not isinstance(value, str):
-            clothing[field] = None
-            continue
-        try:
-            parsed = json.loads(value)
-        except (TypeError, ValueError):
-            clothing[field] = None
-            continue
-        clothing[field] = parsed if isinstance(parsed, list) and all(isinstance(item, str) and item in _CLOTHING_VALUES[field] for item in parsed) else None
-    return {**clothing, "image_url": media_url(clothing["image_ref"])}
+    return {**dict(row), "image_url": media_url(row["image_ref"])}
 
 
 def task_view(row):

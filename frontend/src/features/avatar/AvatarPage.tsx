@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Icon } from '../../components/Icon';
 import './avatar.css';
 
-const mascot = '/assets/ice-v2/characters/idle.png';
+const mascot = '/ice-v2/characters/idle.png';
 const storageKey = 'yishan-avatar-v1';
 const options = {
   fur: ['雪白', '奶油', '雾紫'],
@@ -99,7 +99,7 @@ async function renderCard(look: Look, svg: SVGSVGElement) {
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('Canvas unavailable');
   const copy = svg.cloneNode(true) as SVGSVGElement;
-  const [background, sprite] = await Promise.all([loadImage('/assets/ice-v2/interiors/liukanshan.webp'), loadImage(mascot)]);
+  const [background, sprite] = await Promise.all([loadImage('/ice-v2/interiors/liukanshan.webp'), loadImage(mascot)]);
   const spriteCanvas = document.createElement('canvas');
   spriteCanvas.width = sprite.naturalWidth;
   spriteCanvas.height = sprite.naturalHeight;
@@ -243,17 +243,4 @@ export function AvatarPage() {
       <small className="av-status" role="status">{message || '账号同步待接入，换装可直接预览。'}</small>
     </form>
   </section>;
-}
-
-export function AvatarScene() {
-  const title = "刘看山的小窝";
-  const [notices, setNotices] = useState(false);
-  return <div className="inside inside-liukanshan">
-    <header className="is-bar"><a className="is-brand" href="#home"><Icon name="mountain" size={32}/><span>衣山有你<small>WEAR YOUR STORY</small></span></a>
-      <div className="is-tools"><a className="is-nebula-link" href="#nebula"><Icon name="stars" size={16}/>穿搭星云</a><button aria-expanded={notices} aria-label="通知" onClick={() => setNotices(!notices)}><img className="ice-icon" src="/assets/ice-v2/icons/bell.webp" alt="" /></button>{notices && <small role="status">暂无新通知</small>}<button aria-label="刘看山的小窝" onClick={() => window.scrollTo({top: 0})}><img className="ice-icon" src="/assets/ice-v2/icons/avatar.webp" alt="" /></button></div>
-    </header>
-    <main className="is-stage"><div className="is-atmosphere" aria-hidden="true"/><header className="is-heading"><a href="#home"><img className="ice-icon" src="/assets/ice-v2/icons/back.webp" alt="" /> 返回世界地图</a><div><h1><img className="ice-icon" src="/assets/ice-v2/icons/liukanshan.webp" alt=""/><span>{title}</span></h1><p>走进雪屋，给今天的小山换个装扮</p></div></header>
-      <section className="is-content" aria-label={title}><AvatarPage /></section>
-    </main>
-  </div>;
 }
