@@ -35,7 +35,7 @@ def initialize(settings):
                 continue
             # 数据定义、初始数据和版本记录作为同一事务写入。
             try:
-                db.executescript("BEGIN IMMEDIATE;\n" + path.read_text())
+                db.executescript("BEGIN IMMEDIATE;\n" + path.read_text(encoding="utf-8"))
                 db.execute("INSERT INTO schema_migrations VALUES (?, ?)", (path.name, now()))
                 db.commit()
             except Exception:
