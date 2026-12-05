@@ -53,14 +53,9 @@
   height: 100%;
   object-fit: contain;
   filter: drop-shadow(0 16px 20px #08295999);
-  animation: intro-appear 1.1s cubic-bezier(.22,.9,.27,1) both, intro-action 3.2s ease-in-out 1.1s infinite;
+  /* 素材本身是逐帧动图，只做一次性入场旋转，不再叠加 CSS 模拟动作 */
+  animation: intro-appear 1.1s cubic-bezier(.22,.9,.27,1) both;
 }
-.intro-hero[data-action="greet"]    { animation-name: intro-appear, action-greet; }
-.intro-hero[data-action="standby"]  { animation-name: intro-appear, action-standby; }
-.intro-hero[data-action="computer"] { animation-name: intro-appear, action-computer; }
-.intro-hero[data-action="sway"]     { animation-name: intro-appear, action-sway; }
-.intro-hero[data-action="sleepy"]   { animation-name: intro-appear, action-sleepy; }
-.intro-hero[data-action="dribble"]  { animation-name: intro-appear, action-dribble; }
 .intro-sparks { position: absolute; inset: 0; }
 .intro-sparks i {
   position: absolute;
