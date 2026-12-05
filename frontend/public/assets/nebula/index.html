@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+  <meta name="theme-color" content="#b9d7ee"/>
+  <title>衣衫有你 · 星云搭配</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Ccircle cx='20' cy='20' r='18' fill='%23cfe4f4'/%3E%3Cpath d='M20 7l3 9 9 4-9 4-3 9-3-9-9-4 9-4z' fill='%23d6a25b'/%3E%3C/svg%3E"/>
+  <link rel="stylesheet" href="css/style.css"/>
+</head>
+<body>
+
+<!-- ============================ 主页面 ============================ -->
+<div class="page" id="homePage">
+  <div class="page-bg" aria-hidden="true">
+    <img src="assets/nebula-bg.jpg" alt=""/>
+    <div class="page-bg-veil"></div>
+    <div class="page-bg-glow"></div>
+  </div>
+  <canvas class="home-stars" id="homeStars" aria-hidden="true"></canvas>
+
+  <header class="topbar">
+    <a class="brand" href="#" id="brandHome" aria-label="衣衫有你首页">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 40 40" fill="none">
+          <path d="M28.4 8.3a12.3 12.3 0 1 0 8.9 17.8A13.8 13.8 0 0 1 28.4 8.3Z" stroke="currentColor" stroke-width="1.4"/>
+          <path d="M9 13.5 10.2 16l2.5 1.2-2.5 1.2L9 21l-1.2-2.6L5.3 17.2l2.5-1.2L9 13.5Z" fill="currentColor" opacity=".75"/>
+          <circle cx="31" cy="30" r="1.3" fill="currentColor" opacity=".7"/>
+        </svg>
+      </span>
+      <span class="brand-text"><strong>衣衫有你</strong><small>AI WARDROBE</small></span>
+    </a>
+
+    <nav class="nav" aria-label="主导航">
+      <button class="nav-item is-active" type="button">衣橱</button>
+      <button class="nav-item" type="button" id="navNebula">穿搭星云</button>
+    </nav>
+
+    <div class="top-actions">
+      <button class="api-pill" type="button" id="apiPill" title="查看接口状态">
+        <i class="api-dot"></i><span id="apiPillText">连接中</span>
+      </button>
+      <button class="icon-btn" type="button" id="helpBtn" aria-label="演示说明">?</button>
+      <span class="avatar" aria-hidden="true">衣</span>
+    </div>
+  </header>
+
+  <main class="home-main">
+    <section class="wardrobe-column">
+      <div class="hero">
+        <p class="eyebrow"><span class="eyebrow-line"></span>AI WARDROBE · NEBULA STYLING</p>
+        <h1>今天，穿一片<br/><em>温柔的星云</em></h1>
+        <p class="lede">长按任意一件衣物，让星云替它找到同频的搭配。<br/>属性与衣物会像星尘一样层层展开，AI 建议另开一扇小窗。</p>
+        <div class="hero-meta">
+          <div><strong id="statClothes">14</strong><span>件衣物</span></div>
+          <i></i>
+          <div><strong>2</strong><span>层星云</span></div>
+          <i></i>
+          <div><strong>AI</strong><span>试衣建议</span></div>
+        </div>
+      </div>
+
+      <section class="shelf" aria-labelledby="shelfTitle">
+        <div class="shelf-head">
+          <div class="shelf-title">
+            <p>MY WARDROBE</p>
+            <h2 id="shelfTitle">我的衣橱</h2>
+          </div>
+          <div class="filter-chips" id="filterChips" role="tablist" aria-label="衣物分类"></div>
+        </div>
+
+        <div class="wardrobe-grid" id="wardrobeGrid" aria-live="polite"></div>
+
+        <div class="hold-note">
+          <span class="hold-ring" aria-hidden="true"><i></i></span>
+          短按查看衣物属性 · 按住 <strong>0.6 秒</strong> 唤起星云
+          <span class="hold-note-sub">Enter 查看属性 · Shift+Enter 唤起星云</span>
+        </div>
+      </section>
+    </section>
+
+    <aside class="preview-panel" id="previewPanel" aria-labelledby="previewTitle">
+      <div class="panel-head">
+        <div>
+          <p>OUTFIT PREVIEW</p>
+          <h2 id="previewTitle">搭配预览</h2>
+        </div>
+        <span class="count-badge" id="previewCount">0 件</span>
+      </div>
+
+      <div class="preview-body" id="previewBody">
+        <div class="preview-empty">
+          <div class="orbit-illo" aria-hidden="true">
+            <span class="orbit-ring r1"></span>
+            <span class="orbit-ring r2"></span>
+            <span class="orbit-core"></span>
+            <span class="orbit-dot d1"></span>
+            <span class="orbit-dot d2"></span>
+            <span class="orbit-dot d3"></span>
+          </div>
+          <h3>星云还未展开</h3>
+          <p>长按左边任意一件衣物，<br/>把它的同频单品一层层找出来。</p>
+          <span class="preview-empty-tag">长按衣物 · 唤起星云</span>
+        </div>
+      </div>
+
+      <div class="preview-foot">
+        <div class="preview-style" id="previewStyle" hidden>
+          <span>风格</span>
+          <div class="style-tags" id="previewStyleTags"></div>
+        </div>
+        <button class="btn btn-primary" id="tryonBtn" type="button" disabled>
+          <span class="btn-label">发起试衣</span>
+          <span class="btn-arrow">→</span>
+        </button>
+        <div class="preview-links" id="previewLinks" hidden>
+          <button class="text-btn" id="editOutfitBtn" type="button">重新编辑搭配</button>
+          <i>·</i>
+          <button class="text-btn is-danger" id="clearOutfitBtn" type="button">清空当前搭配</button>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="foot">
+    <span class="foot-brand">衣衫有你 <i>·</i> 星云搭配</span>
+    <span class="foot-hint"><kbd>F</kbd> 模拟一次接口失败 <i></i> 后端未连接时自动使用本地演示数据</span>
+    <span class="foot-mode" id="footMode">MOCK MODE</span>
+  </footer>
+</div>
+
+<!-- ============================ 星云视图 ============================ -->
+<div class="nebula" id="nebula" aria-hidden="true">
+  <div class="nebula-bg" aria-hidden="true"><img src="assets/nebula-bg.jpg" alt=""/></div>
+  <canvas class="nebula-stars" id="nebulaStars" aria-hidden="true"></canvas>
+
+  <header class="nebula-top">
+    <button class="nebula-back" id="nebulaBack" type="button" aria-label="返回衣橱">
+      <svg viewBox="0 0 24 24" fill="none"><path d="M14.5 5 8 12l6.5 7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+    <div class="nebula-title">
+      <p>STYLING NEBULA</p>
+      <h2>穿搭星云</h2>
+      <span id="nebulaSub">以「月白真丝衬衫」为核心</span>
+    </div>
+    <div class="nebula-top-right">
+      <span class="nebula-pill" id="nebulaCount">已选 1 件</span>
+      <button class="round-btn" id="nebulaClose" type="button" aria-label="收起星云">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <aside class="legend glass" id="legend">
+    <div class="legend-head">
+      <p>LAYERS</p>
+      <h3>星云层级</h3>
+    </div>
+    <ul class="legend-list">
+      <li><i class="legend-dot l1"></i><div><strong>L1 · 属性节点</strong><span>品类 / 颜色 / 材质 / 图案<br/>风格 / 季节 / 场合 / 廓形</span></div></li>
+      <li><i class="legend-dot l2"></i><div><strong>L2 · 衣物节点</strong><span>该属性下筛选出的单品</span></div></li>
+    </ul>
+    <p class="legend-tip">点属性筛选 · 点衣物加入搭配</p>
+  </aside>
+
+  <div class="stage" id="nebulaStage">
+    <div class="world" id="nebulaWorld">
+      <svg class="links" id="nebulaLinks" aria-hidden="true"></svg>
+      <div class="nodes" id="nebulaNodes"></div>
+    </div>
+    <div class="stage-empty" id="stageEmpty" hidden>
+      <div class="spinner"></div>
+      <p>正在读取衣橱星图…</p>
+    </div>
+  </div>
+
+  <aside class="selection-panel glass" id="selectionPanel">
+    <div class="sp-head">
+      <div><p>YOUR MIX</p><h3>本次搭配</h3></div>
+      <span id="spCount">1 件</span>
+    </div>
+    <div class="sp-list" id="selectionList"></div>
+    <p class="sp-note" id="spNote">收起星云后，本次草稿仍会保留。</p>
+  </aside>
+
+  <div class="nebula-toolbar glass" id="nebulaToolbar" role="toolbar" aria-label="星云操作">
+    <button type="button" id="undoBtn" class="tool-btn" disabled>
+      <svg viewBox="0 0 24 24" fill="none"><path d="M9 7 4 12l5 5M4 12h10.5A5.5 5.5 0 0 1 20 17.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      撤销
+    </button>
+    <button type="button" id="clearBtn" class="tool-btn">
+      <svg viewBox="0 0 24 24" fill="none"><path d="M5 7h14M9 7V5h6v2M8 10v7M12 10v7M16 10v7M6 7l1 12h10l1-12" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      清空节点
+    </button>
+    <button type="button" id="aiBtn" class="tool-btn ai-tool-btn">
+      <span class="ai-glyph" aria-hidden="true">✦</span>
+      AI 建议
+    </button>
+    <button type="button" id="applyBtn" class="tool-btn apply-btn">
+      <span class="btn-label">应用搭配</span>
+      <span class="btn-arrow">→</span>
+    </button>
+  </div>
+
+  <div class="zoom-controls glass">
+    <button type="button" id="zoomIn" aria-label="放大">+</button>
+    <button type="button" id="zoomOut" aria-label="缩小">−</button>
+    <button type="button" id="zoomReset" class="reset" aria-label="重置视图">
+      <svg viewBox="0 0 24 24" fill="none"><path d="M4 9V4h5M20 15v5h-5M15 4h5v5M9 20H4v-5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+    <span id="zoomLabel">100%</span>
+  </div>
+
+  <div class="nebula-hint" id="nebulaHint">滚轮 / 双指缩放 · 拖空白平移 · 点空白处收起</div>
+
+  <!-- 独立 AI 浮窗：只在星云页打开，采纳后加入星云选择 -->
+  <aside class="ai-float glass" id="aiFloat" aria-hidden="true" aria-label="AI 搭配建议">
+    <div class="aif-head">
+      <div><p>AI STYLIST · NEBULA</p><h3>AI 搭配建议</h3></div>
+      <button class="aif-close" id="aiFloatClose" type="button" aria-label="关闭 AI 建议">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+    <p class="aif-sub" id="aiFloatSub">围绕当前星云选择，展开三种可能。</p>
+    <div class="aif-body" id="aiFloatBody"></div>
+    <p class="aif-foot">建议只提供方向，采纳后加入星云选择，不会自动提交搭配。</p>
+  </aside>
+</div>
+
+<!-- ============================ 试衣弹窗 ============================ -->
+<div class="modal" id="tryonModal" aria-hidden="true">
+  <div class="modal-backdrop" data-close="tryon"></div>
+  <div class="modal-card glass" role="dialog" aria-modal="true" aria-labelledby="tryonTitle">
+    <button class="modal-close" type="button" data-close="tryon" aria-label="关闭">
+      <svg viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+    </button>
+    <div class="modal-head">
+      <div><p>AI TRY-ON</p><h2 id="tryonTitle">试衣效果</h2></div>
+      <span class="mock-badge">MOCK</span>
+    </div>
+    <div class="tryon-stage" id="tryonStage"></div>
+    <div class="modal-foot" id="tryonFoot"></div>
+  </div>
+</div>
+
+<!-- ============================ 衣物属性 ============================ -->
+<div class="modal" id="clothModal" aria-hidden="true">
+  <div class="modal-backdrop" data-close="cloth"></div>
+  <div class="modal-card cloth-detail-card glass" role="dialog" aria-modal="true" aria-labelledby="clothModalTitle">
+    <button class="modal-close" type="button" data-close="cloth" aria-label="关闭">
+      <svg viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+    </button>
+    <div class="modal-head">
+      <div><p>WARDROBE FILE · 10 ATTRIBUTES</p><h2 id="clothModalTitle">衣物档案</h2></div>
+      <span class="mock-badge" id="clothModeBadge">MOCK</span>
+    </div>
+    <div class="cloth-detail-body" id="clothDetailBody" aria-live="polite"></div>
+    <div class="modal-foot">
+      <p id="clothModalFoot">属性来自衣物档案，长按卡片可继续进入星云。</p>
+      <div class="foot-actions"><button type="button" class="modal-btn primary" data-close="cloth">完成</button></div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================ 故事邀请 ============================ -->
+<div class="modal" id="storyInviteModal" aria-hidden="true">
+  <div class="modal-backdrop" data-close="storyInvite"></div>
+  <div class="modal-card story-invite-card glass" role="dialog" aria-modal="true" aria-labelledby="storyInviteTitle">
+    <button class="modal-close" type="button" data-close="storyInvite" aria-label="关闭">
+      <svg viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+    </button>
+    <div class="modal-head">
+      <div><p>STORY CARD · AFTER TRY-ON</p><h2 id="storyInviteTitle">试衣之后，留一句话</h2></div>
+      <span class="story-optional">可跳过</span>
+    </div>
+    <p class="story-lede" id="storyInviteOutfit">这套搭配已经同步到预览。</p>
+    <label class="story-label" for="storyHint">你的感想（可选） <span>只写你愿意留下的部分；留空也能生成</span></label>
+    <textarea id="storyHint" maxlength="2000" placeholder="例如：今天想穿得轻一点，像云一样出门。留空则只依据衣物属性来写。"></textarea>
+    <div class="story-options">
+      <label class="story-check"><input type="checkbox" id="storyWithImage" checked/> 同时生成一张卡片图</label>
+      <span id="storyHintCount">0 / 2000 · 可留空</span>
+    </div>
+    <p class="story-safety">生成只会使用你写下的提示词和这套衣物的属性，不会补写你没有提供的经历；提示词可选，最多 2000 字。当前版本默认生成「文字 + 可选卡片图」，最终形态仍待负责人确认。</p>
+    <div class="modal-foot">
+      <p>卡片会与这套穿搭一起保存到搭配记忆。</p>
+      <div class="foot-actions">
+        <button type="button" class="modal-btn" id="storySkip">这次跳过</button>
+        <button type="button" class="modal-btn primary" id="storyGenerate" disabled>生成故事卡片</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================ 故事卡片 ============================ -->
+<div class="modal" id="storyCardModal" aria-hidden="true">
+  <div class="modal-backdrop" data-close="storyCard"></div>
+  <div class="modal-card story-card-modal glass" role="dialog" aria-modal="true" aria-labelledby="storyCardHeading">
+    <button class="modal-close" type="button" data-close="storyCard" aria-label="关闭">
+      <svg viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+    </button>
+    <div class="modal-head">
+      <div><p>STORY CARD · SAVED</p><h2 id="storyCardHeading">搭配手记</h2></div>
+      <span class="mock-badge" id="storyMockBadge">MOCK</span>
+    </div>
+    <div class="story-card-preview" id="storyCardPreview"></div>
+    <div class="modal-foot">
+      <p id="storySavedNote">这张卡片已与穿搭一起保存到搭配记忆。</p>
+      <div class="foot-actions"><button type="button" class="modal-btn primary" data-close="storyCard">完成</button></div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================ 演示说明弹窗 ============================ -->
+<div class="modal" id="helpModal" aria-hidden="true">
+  <div class="modal-backdrop" data-close="help"></div>
+  <div class="modal-card help-card glass" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+    <button class="modal-close" type="button" data-close="help" aria-label="关闭">
+      <svg viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+    </button>
+    <div class="modal-head">
+      <div><p>ABOUT THIS PAGE</p><h2 id="helpTitle">星云搭配 · 使用说明</h2></div>
+    </div>
+    <div class="help-body">
+      <div class="help-section">
+        <h3>怎么玩</h3>
+        <ol>
+          <li><b>短按</b>任意衣物查看 10 项属性档案；<b>长按</b> 0.6 秒，星云会以它为核心展开。</li>
+          <li>点击 <b>L1 属性节点</b>，按品类 / 颜色 / 材质 / 图案 / 风格 / 季节 / 场合 / 廓形筛选同频衣物。</li>
+          <li>点击 <b>L2 衣物节点</b> 加入搭配；星云只保留属性与衣物两层。</li>
+          <li>底部支持撤销、清空、AI 建议、应用。AI 建议在星云内单独开浮窗，采纳后加入当前选择。</li>
+          <li>应用后搭配会同步到右侧预览，并可发起试衣。</li>
+          <li>试衣完成后可以留一句感想（可选，最多 2000 字），生成一张与穿搭关联的故事卡片；也可以跳过。</li>
+          <li>滚轮或双指缩放，拖动空白处平移；点空白处收起星云。节点本身不拖动，避免误触。</li>
+        </ol>
+      </div>
+      <div class="help-section">
+        <h3>接口与数据</h3>
+        <p class="help-status" id="helpStatus"></p>
+        <p>已按 <code>Star</code> 契约对接：<code>GET /api/clothes</code>、<code>GET /api/clothes/{id}</code>（属性档案）、<code>POST /api/outfits</code>（幂等键）、<code>POST /api/stylist/recommend</code>、<code>POST /api/tryon/tasks</code> 与轮询，以及 <code>POST /api/stories</code>（建卡）与 <code>POST /api/stories/{sid}/generations</code>（试衣后生成，可选提示词）。后端不可达时自动使用本地演示数据。</p>
+        <p>指定后端：在地址后加 <code>?api=http://127.0.0.1:8000/api</code>。</p>
+      </div>
+      <div class="help-section">
+        <h3>异常演练</h3>
+        <p>按 <kbd>F</kbd> 后，下一次接口调用会失败，可查看错误提示与重试入口。试衣结果为带 <b>MOCK</b> 标记的拼图，不是真人试衣。</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="tooltip" id="tooltip" role="tooltip" aria-hidden="true"></div>
+<div class="toasts" id="toasts" aria-live="polite"></div>
+
+<script src="js/art.js"></script>
+<script src="js/data.js"></script>
+<script src="js/api.js"></script>
+<script src="js/nebula.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
