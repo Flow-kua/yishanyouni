@@ -55,6 +55,7 @@ Recognition, recommendations, and try-on are not connected to real AI services. 
 | `YISHAN_MAX_UPLOAD_MB` | `8` | 图片上传上限，范围 1–20 MB / Upload limit, 1–20 MB. |
 | `YISHAN_MOCK_RECOGNITION_FAIL` | `0` | 设为 `1` 模拟识别失败 / Set to `1` to simulate recognition failure. |
 | `YISHAN_MOCK_TRYON_FAIL` | `0` | 设为 `1` 模拟试衣失败 / Set to `1` to simulate try-on failure. |
+| `YISHAN_OSS_ENDPOINT` / `YISHAN_OSS_BUCKET` / `YISHAN_ALI_AK_ID` / `YISHAN_ALI_AK_SECRET` | 空 / Empty | OSS 公网图片上传配置，四项需同时设置 / Public OSS image-upload settings; all four must be set. |
 
 Provider configuration is validated during startup. An unregistered value raises an error listing the available values; the default behavior remains all-Mock.
 
