@@ -25,6 +25,8 @@ class Settings:
     tryon_endpoint: str = field(default_factory=lambda: os.getenv("YISHAN_TRYON_ENDPOINT", "https://aidge.cn-beijing.aliyuncs.com"))
     tryon_model_template_url: str = field(default_factory=lambda: os.getenv("YISHAN_TRYON_MODEL_TEMPLATE_URL", ""))
     story_provider: str = field(default_factory=lambda: os.getenv("YISHAN_STORY_PROVIDER", "mock"))
+    story_api_key: str = field(default_factory=lambda: os.getenv("YISHAN_STORY_API_KEY", ""))
+    story_model: str = field(default_factory=lambda: os.getenv("YISHAN_STORY_MODEL", "glm-4-flash"))
     recognition_fail: bool = field(default_factory=lambda: os.getenv("YISHAN_MOCK_RECOGNITION_FAIL", "0") == "1")
     tryon_fail: bool = field(default_factory=lambda: os.getenv("YISHAN_MOCK_TRYON_FAIL", "0") == "1")
     oss_endpoint: str = field(default_factory=lambda: os.getenv("YISHAN_OSS_ENDPOINT", ""))
@@ -48,6 +50,8 @@ class Settings:
             raise ValueError("使用 glm 建议需要配置 YISHAN_STYLIST_API_KEY")
         if self.tryon_provider == "aidge" and not self.tryon_api_key:
             raise ValueError("使用 aidge 试衣需要配置 YISHAN_TRYON_API_KEY")
+        if self.story_provider == "glm" and not self.story_api_key:
+            raise ValueError("使用 glm 故事需要配置 YISHAN_STORY_API_KEY")
 
     @property
     def media_dir(self):
