@@ -43,7 +43,7 @@ export function WalkingGuide({ className = '', label = '' }: { className?: strin
   return (
     <div className={'guide-walk ' + className}>
       <picture>
-        <source media="(prefers-reduced-motion: reduce)" srcSet="/ice-v2/characters/idle.png" />
+        <source media="(prefers-reduced-motion: reduce)" srcSet="/assets/ice-v2/characters/idle.png" />
         <img className="guide-walk__img" src={src} alt={label} />
       </picture>
     </div>
