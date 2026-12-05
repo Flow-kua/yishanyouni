@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { Icon } from '../components/Icon';
+import { WalkingGuide } from '../components/WalkingGuide';
 import type { Page } from '../types';
 import './interior.css';
 
@@ -19,7 +20,7 @@ function Landscape({ page }: { page: Interior }) {
     {page === 'liukanshan' && <><i className="is-smoke"/><i className="is-windmill">✥</i></>}
     {page === 'memories' && <i className="is-fragments">✧　✦　✧</i>}
     {page === 'community' && <i className="is-pennants">▾ ▾ ▾</i>}
-    <picture><source media="(prefers-reduced-motion: reduce)" srcSet="/ice-v2/characters/idle.png"/><img className="is-guide" src="/ice-v2/characters/idle.gif" alt=""/></picture>
+    <WalkingGuide className="is-guide" label="刘看山" />
   </div>;
 }
 

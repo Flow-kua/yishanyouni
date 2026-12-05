@@ -1,0 +1,13 @@
+/* 复用原有 .is-guide / .ice-guide 的定位与尺寸，这里只接管图片本身 */
+.guide-walk { pointer-events: none; }
+.guide-walk picture,
+.guide-walk img { display: block; width: 100%; }
+.guide-walk__img {
+  object-fit: contain;
+  filter: drop-shadow(0 8px 10px #08295966);
+  transition: transform 1.6s cubic-bezier(.45, .05, .55, .95);
+  will-change: transform;
+}
+@media (prefers-reduced-motion: reduce) {
+  .guide-walk__img { transition: none; }
+}

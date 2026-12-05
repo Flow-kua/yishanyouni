@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Icon } from '../components/Icon';
+import { WalkingGuide } from '../components/WalkingGuide';
 import type { Page } from '../types';
 import './world-map.css';
 
@@ -26,7 +27,7 @@ export function Home({ onNavigate }: { onNavigate: (page: Page) => void }) {
       <div className="world-islands">{islands.map(island => <button className={'world-island wi-' + island.id} key={island.id} onClick={() => onNavigate(island.id)}>
         <img src={'/ice-v2/islands/' + island.id + '.webp'} alt="" draggable={false}/><span><img className="ice-icon" src={'/ice-v2/icons/' + island.id + '.webp'} alt="" />{island.title}</span>
       </button>)}</div>
-      <picture><source media="(prefers-reduced-motion: reduce)" srcSet="/ice-v2/characters/idle.png"/><img className="ice-guide" src="/ice-v2/characters/idle.gif" alt="刘看山"/></picture>
+      <WalkingGuide className="ice-guide" label="刘看山" />
       <div className="world-invite"><h1>和刘看山一起，<br/>穿进更大的风格世界</h1><button onClick={() => onNavigate('nebula')}>开始探索 <span aria-hidden="true">→</span></button></div>
     </main>
   </div>;
