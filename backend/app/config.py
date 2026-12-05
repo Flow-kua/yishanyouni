@@ -2,6 +2,8 @@ import os
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from .adapters import registered_provider_names
+
 ROOT = Path(__file__).resolve().parents[2]
 
 
@@ -20,8 +22,13 @@ class Settings:
     def __post_init__(self):
         if not 1 <= self.max_upload_mb <= 20 or not 1 <= self.chat_rounds <= 20:
             raise ValueError("图片限制须为 1–20 MB，对话范围须为 1–20 轮")
-        if any(p != "mock" for p in (self.recognition_provider, self.stylist_provider, self.tryon_provider, self.story_provider)):
-            raise ValueError("真实适配器尚未实现；当前仅支持 provider=mock")
+        for field_name in ("recognition_provider", "stylist_provider", "tryon_provider", "story_provider"):
+            kind = field_name.removesuffix("_provider")
+            provider = getattr(self, field_name)
+            available = registered_provider_names(kind)
+            if provider not in available:
+                values = ", ".join(available) or "（无）"
+                raise ValueError(f"{field_name}={provider!r} 未登记；可用值：{values}")
 
     @property
     def media_dir(self):

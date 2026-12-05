@@ -34,10 +34,29 @@
 | 故事卡片的手动编辑与保存 | 支持本地演示 |
 | 衣物识别与搭配建议 | Mock 演示 |
 | 虚拟试衣 | Mock 衣物拼图 |
-| AI 故事生成、刘看山虚拟形象 | 后续开发目标 |
+| AI 故事生成 / AI story generation | Mock 异步生成，支持可选 prompt / Asynchronous Mock generation with an optional prompt |
+| 刘看山虚拟形象 | 后续开发目标 |
 | 穿搭社区 | 建设中占位页面 |
 
 识别、建议和试衣尚未接入真实 AI 服务。当前版本用于本地演示；多人使用和公开部署前，需要补齐身份认证、数据隔离与图片访问控制。
+
+Recognition, recommendations, and try-on are not connected to real AI services. The local demo uses registered Mock providers; real deployments still need authentication, data isolation, and image access controls.
+
+## 配置变量 / Configuration variables
+
+| 变量 / Variable | 默认值 / Default | 说明 / Description |
+| --- | --- | --- |
+| `YISHAN_RECOGNITION_PROVIDER` | `mock` | 衣物识别 provider；必须在注册表中登记 / Clothing-recognition provider; must be registered. |
+| `YISHAN_STYLIST_PROVIDER` | `mock` | 穿搭助手 provider；必须在注册表中登记 / Stylist provider; must be registered. |
+| `YISHAN_TRYON_PROVIDER` | `mock` | 试衣 provider；必须在注册表中登记 / Try-on provider; must be registered. |
+| `YISHAN_STORY_PROVIDER` | `mock` | 故事生成 provider；必须在注册表中登记 / Story-generation provider; must be registered. |
+| `YISHAN_DATA_DIR` | `data/` | SQLite 与媒体目录 / SQLite and media directory. |
+| `YISHAN_CHAT_ROUNDS` | `5` | 助手上下文轮数，范围 1–20 / Stylist context rounds, 1–20. |
+| `YISHAN_MAX_UPLOAD_MB` | `8` | 图片上传上限，范围 1–20 MB / Upload limit, 1–20 MB. |
+| `YISHAN_MOCK_RECOGNITION_FAIL` | `0` | 设为 `1` 模拟识别失败 / Set to `1` to simulate recognition failure. |
+| `YISHAN_MOCK_TRYON_FAIL` | `0` | 设为 `1` 模拟试衣失败 / Set to `1` to simulate try-on failure. |
+
+Provider configuration is validated during startup. An unregistered value raises an error listing the available values; the default behavior remains all-Mock.
 
 ## 技术概览
 

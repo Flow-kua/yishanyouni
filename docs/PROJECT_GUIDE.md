@@ -9,10 +9,12 @@
 - 前端：可演示首页、衣橱、星云选择、聊天、穿搭记忆和两个占位入口。
 - 业务后端：已有上传、衣物、套装、助手、任务、故事等参考 API。
 - 存储：SQLite 参考实现，上传图片与 Mock 拼图另存文件。
-- AI：只有识别、建议和拼图试衣的 Mock；没有真实模型或 AI 故事生成。
+- AI：识别、建议、拼图试衣和故事生成均有 Mock；没有真实模型。
+- AI: Mock providers cover recognition, recommendations, collage try-on, and story generation; no real model is connected.
 - 形象：刘看山仍是中性占位，没有实际角色模型、服装资源或换装。
 
-当前这组“三个 Mock”与 A 新确认的“试衣、建议、故事生成三类 AI”不同，不能据文件数量误认为目标已经完成。
+当前四类 Mock 与真实 AI provider 仍有区别，不能据注册表条目数量误认为真实服务已经接通。
+The four Mock providers are still distinct from real AI providers; registry entries do not mean real services are connected.
 
 ## 2. 数据如何经过这些文件
 
@@ -33,7 +35,7 @@
 | [.gitignore](../.gitignore) | 忽略安装依赖、构建、业务数据、私人配置和缓存。 |
 | [environment.yml](../environment.yml) | 参考演示所需 Conda 依赖；不是重建版本的技术限制。 |
 | [environment.lock.yml](../environment.lock.yml) | 本机 Linux 环境的版本记录，不是所有系统通用的锁。 |
-| [contracts/openapi.json](../contracts/openapi.json) | 从当前 FastAPI 导出的实际接口和模型；不包含未来故事生成能力。 |
+| [contracts/openapi.json](../contracts/openapi.json) | 实际 FastAPI 接口与模型导出，包含故事生成请求体 / Exported FastAPI routes and models, including the story-generation request body. |
 | [scripts/start.sh](../scripts/start.sh) | 检查 Python 和前端依赖、构建页面、启动仅本机访问的参考服务。 |
 | [scripts/test.sh](../scripts/test.sh) | 运行骨架后端测试并构建前端。 |
 | [scripts/export_contract.py](../scripts/export_contract.py) | 从实际后端代码重新导出 OpenAPI JSON。 |
@@ -74,7 +76,7 @@
 | [backend/requirements-dev.txt](../backend/requirements-dev.txt) | 在运行依赖上增加 pytest、httpx，用于测试。 |
 | [backend/app/__init__.py](../backend/app/__init__.py) | 标记 Python 应用包并说明本地单用户定位。 |
 | [backend/app/main.py](../backend/app/main.py) | 后端总入口、启动时建库、路由注册、统一错误、图片和构建后前端的同源服务。 |
-| [backend/app/config.py](../backend/app/config.py) | 数据目录、上传限制、Mock 来源和失败开关；当前仅接受 mock。 |
+| [backend/app/config.py](../backend/app/config.py) | 数据目录、上传限制、provider 注册表校验和 Mock 失败开关 / Data paths, upload limits, registry validation, and Mock failure switches. |
 | [backend/app/db.py](../backend/app/db.py) | SQLite 连接、事务、稳定 ID、UTC 时间、迁移及中断任务恢复。 |
 | [backend/app/common.py](../backend/app/common.py) | 公共成功和错误返回、固定身份查询、图片地址与套装详情聚合。 |
 | [backend/app/schemas.py](../backend/app/schemas.py) | 当前 Pydantic 输入输出模型；是基础字段和当前响应，不是最终丰富属性规范。 |
@@ -89,15 +91,15 @@
 | [backend/app/routers/outfits.py](../backend/app/routers/outfits.py) | 校验选择，使用幂等键保存套装、衣物快照及空白故事，查询套装。 |
 | [backend/app/routers/stylist.py](../backend/app/routers/stylist.py) | 组织衣橱和聊天上下文、调用建议 Mock、校验推荐 ID、保存或清空对话。 |
 | [backend/app/routers/tryon.py](../backend/app/routers/tryon.py) | 创建及查询试衣任务、后台执行、保存拼图结果、记录失败并允许重试。 |
-| [backend/app/routers/stories.py](../backend/app/routers/stories.py) | 故事的创建、查询、编辑、删除；当前只处理空白卡片和手动内容，不生成 AI 故事。 |
+| [backend/app/routers/stories.py](../backend/app/routers/stories.py) | 故事创建、查询、编辑、删除；生成任务由 story_generations 路由处理 / Story CRUD; generation tasks are handled by the story_generations router. |
 
 ### AI 适配器与业务测试
 
 | 文件 | 简短说明 |
 | --- | --- |
-| [backend/app/adapters/__init__.py](../backend/app/adapters/__init__.py) | 创建并注册现有识别、建议、试衣三个 Mock 实例。 |
-| [backend/app/adapters/base.py](../backend/app/adapters/base.py) | 现有识别、建议、试衣三个 Python 协议；尚无故事生成协议。 |
-| [backend/app/adapters/mock.py](../backend/app/adapters/mock.py) | 返回默认识别属性、按类别补齐建议、生成带 Mock 标记的衣物拼图。 |
+| [backend/app/adapters/__init__.py](../backend/app/adapters/__init__.py) | 按能力维护 provider 注册表，并按配置创建四个 Mock 实例 / Capability-based registry and four configured Mock instances. |
+| [backend/app/adapters/base.py](../backend/app/adapters/base.py) | 识别、建议、试衣和故事生成的 Python 协议 / Python protocols for recognition, recommendations, try-on, and story generation. |
+| [backend/app/adapters/mock.py](../backend/app/adapters/mock.py) | 默认识别属性、分类建议、Mock 拼图和占位故事 / Default recognition, category recommendations, Mock collage, and placeholder story. |
 | [backend/tests/conftest.py](../backend/tests/conftest.py) | 创建独立测试应用和临时数据库，准备测试图片与常用创建操作。 |
 | [backend/tests/test_business.py](../backend/tests/test_business.py) | 验证上传、选择、幂等、历史保留、故事、任务、助手、身份边界和重启等骨架行为。 |
 
@@ -107,7 +109,7 @@
 | --- | --- |
 | [docs/PRD.md](../docs/PRD.md) | 团队重建需求草案，保留产品流程并区分现状、新增目标和待确认事项。 |
 | [docs/DEVELOPMENT.md](../docs/DEVELOPMENT.md) | A/B/C/D 与负责人的职责、重建自由度、统一规范和 PR 交接要求。 |
-| [docs/API.md](../docs/API.md) | 当前代码已有接口，以及完整属性、三类 AI 等待确认的目标契约。 |
+| [docs/API.md](../docs/API.md) | 当前接口、故事 prompt、超时语义及错误契约 / Current routes, story prompt, timeout semantics, and error contract. |
 | [docs/VERIFICATION.md](../docs/VERIFICATION.md) | 骨架参考实现的既有验证记录；不证明真实 AI 或重建产品已经完成。 |
 | [docs/PROJECT_GUIDE.md](../docs/PROJECT_GUIDE.md) | 本文件：逐个解释全部项目自有文件，并汇总文档审查问题。 |
 | [docs/tasks/ROLE_A.md](../docs/tasks/ROLE_A.md) | A 的 AI 封装任务、输入输出、对接人和验证要求。 |
