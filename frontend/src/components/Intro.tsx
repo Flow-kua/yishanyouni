@@ -11,12 +11,12 @@ const welcomes = [
 ];
 
 const actions = [
-  { name: 'greet', src: '/ice-v2/characters/intro/greet.jpg' },
-  { name: 'standby', src: '/ice-v2/characters/intro/standby.jpg' },
-  { name: 'computer', src: '/ice-v2/characters/intro/computer.jpg' },
-  { name: 'sway', src: '/ice-v2/characters/intro/sway.jpg' },
-  { name: 'sleepy', src: '/ice-v2/characters/intro/sleepy.jpg' },
-  { name: 'dribble', src: '/ice-v2/characters/intro/dribble.jpg' },
+  { name: 'greet', src: '/ice-v2/characters/intro/greet.webp' },
+  { name: 'standby', src: '/ice-v2/characters/intro/standby.webp' },
+  { name: 'computer', src: '/ice-v2/characters/intro/computer.webp' },
+  { name: 'sway', src: '/ice-v2/characters/intro/sway.webp' },
+  { name: 'sleepy', src: '/ice-v2/characters/intro/sleepy.webp' },
+  { name: 'dribble', src: '/ice-v2/characters/intro/dribble.webp' },
 ];
 
 export function Intro({ onDone }: { onDone: () => void }) {

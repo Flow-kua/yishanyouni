@@ -107,7 +107,8 @@
 @keyframes intro-sky { to { transform: scale(1.08) translateX(-1%); } }
 @keyframes intro-snow { to { transform: translateY(112vh) translateX(28px); } }
 @keyframes intro-appear {
-  0%   { opacity: 0; transform: translateY(44px) scale(.3) rotate(-180deg); }
+  0%   { opacity: 0; transform: translateY(52px) scale(.45) rotate(-80deg); }
+  60%  { opacity: 1; transform: translateY(-6px) scale(1.04) rotate(4deg); }
   100% { opacity: 1; transform: translateY(0) scale(1) rotate(0deg); }
 }
 @keyframes action-greet {
