@@ -15,8 +15,9 @@ class OSSUploader:
         except ImportError as exc:
             raise RuntimeError("未安装 oss2，请执行 pip install oss2") from exc
 
-        auth = oss2.Auth(settings.ali_ak_id, settings.ali_ak_secret)
-        return oss2.Bucket(auth, settings.oss_endpoint, settings.oss_bucket)
+        region = settings.oss_endpoint.split(".")[0].removeprefix("oss-")
+        auth = oss2.AuthV4(settings.ali_ak_id, settings.ali_ak_secret)
+        return oss2.Bucket(auth, settings.oss_endpoint, settings.oss_bucket, region=region)
 
     def upload(self, local_path: Path, key: str | None = None) -> str:
         required = {
