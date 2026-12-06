@@ -59,7 +59,7 @@ class MockTryOn:
     def __init__(self, fail=False):
         self.fail = fail
 
-    def render(self, image_paths, output_path, reference_path=None):
+    def render(self, image_paths, output_path, reference_path=None, gender="female", categories=None):
         if self.fail:
             raise RuntimeError("模拟试衣失败，套装与故事已保留，请重试")
         columns = min(3, len(image_paths))

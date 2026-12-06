@@ -1,6 +1,6 @@
 """阿里云 AiTryOn 虚拟试穿实现（电商经营助手 Aidge）。
 
-render()：本地衣服图 → OSS 公网 URL → AiTryOn（官方模特模板 + 衣服图）→ 结果图存 output_path。
+render()：本地衣服图 → OSS 临时签名 URL → AiTryOn（官方模特模板 + 衣服图）→ 结果图存 output_path。
 规则：请求超时 30s 抛 TimeoutError；单次 ≤6 件；多件试穿先合成 ≤2 张白底拼图。
 """
 import hashlib
@@ -17,7 +17,18 @@ from PIL import Image, ImageOps
 
 from ..oss import OSSUploader
 
-REQUEST_TIMEOUT = 30
+REQUEST_TIMEOUT = 120
+
+# 项目衣橱分类 → AiTryOn ClothType；配饰/其他不映射，交给 AI 自动识别
+CATEGORY_TO_CLOTH_TYPE = {
+    "上衣": "tops",
+    "裤子": "bottoms",
+    "鞋": "shoes",
+    "帽子": "hats",
+    "外套": "outwear",
+    "连衣裙": "dresses",
+    "袜子": "socks",
+}
 
 
 def _thumb(p):
@@ -33,24 +44,37 @@ class AliTryon:
     def __init__(self, settings):
         self.api_key = settings.tryon_api_key
         self.endpoint = (settings.tryon_endpoint or "https://aidge.cn-shanghai.aliyuncs.com").rstrip("/")
-        self.model_template_url = settings.tryon_model_template_url
+        self.model_template_female = settings.tryon_model_template_url_female
+        self.model_template_male = settings.tryon_model_template_url_male
         self.uploader = OSSUploader(settings)
 
-    def render(self, image_paths, output_path, reference_path=None):
-        if not self.model_template_url:
-            raise RuntimeError("未配置模特模板 URL（YISHAN_TRYON_MODEL_TEMPLATE_URL）")
+    def render(self, image_paths, output_path, reference_path=None, gender="female", categories=None):
+        template = self.model_template_male if gender == "male" else self.model_template_female
+        if not template:
+            raise RuntimeError("未配置模特模板 URL")
         paths = list(image_paths)
         if len(paths) > self.max_items:
             raise ValueError(f"试衣最多支持 {self.max_items} 件衣物")
         cloth_urls = self._cloth_urls(paths)
+        cloth_type = self._cloth_type(categories)
         payload = {
-            "ModelImageUrl": self.model_template_url,
+            "ModelImageUrl": template,
             "ClothImageUrl": ",".join(cloth_urls),
             "Resolution": "1K",
             "TryonType": "multitryon" if len(paths) > 1 else "singletryon",
             "Mode": "lite",
         }
+        if cloth_type:
+            payload["ClothType"] = cloth_type
         self._download(self._call(payload), output_path)
+
+    def _cloth_type(self, categories):
+        types = []
+        for c in (categories or []):
+            t = CATEGORY_TO_CLOTH_TYPE.get(c)
+            if t and t not in types:
+                types.append(t)
+        return ",".join(types)
 
     def _cloth_urls(self, paths):
         # 多件试穿 ≤2 张图：≤2 件逐张上传，>2 件合成 2 张白底拼图。

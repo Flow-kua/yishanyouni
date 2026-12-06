@@ -10,10 +10,17 @@ PROVIDER_REGISTRY = {
     "recognition": {
         "mock": lambda settings: MockRecognition(settings.recognition_fail),
         "glm": lambda settings: GlmRecognition(settings.recognition_api_key, settings.recognition_model),
+        "qwen": lambda settings: GlmRecognition(
+            settings.qwen_api_key, settings.qwen_vision_model, endpoint=settings.qwen_endpoint, provider="qwen",
+        ),
     },
     "stylist": {
         "mock": lambda settings: MockStylist(),
         "glm": lambda settings: GlmStylist(settings.stylist_api_key, settings.stylist_model, settings.zhihu_access_secret, settings.zhihu_base_url),
+        "qwen": lambda settings: GlmStylist(
+            settings.qwen_api_key, settings.qwen_text_model, settings.zhihu_access_secret, settings.zhihu_base_url,
+            endpoint=settings.qwen_endpoint, provider="qwen",
+        ),
     },
     "tryon": {
         "mock": lambda settings: MockTryOn(settings.tryon_fail),
@@ -22,6 +29,9 @@ PROVIDER_REGISTRY = {
     "story": {
         "mock": lambda settings: MockStory(),
         "glm": lambda settings: GlmStory(settings.story_api_key, settings.story_model),
+        "qwen": lambda settings: GlmStory(
+            settings.qwen_api_key, settings.qwen_text_model, endpoint=settings.qwen_endpoint, provider="qwen",
+        ),
     },
 }
 

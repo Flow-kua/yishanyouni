@@ -6,6 +6,9 @@ dependencies:
   - fastapi
   - uvicorn
   - python-multipart
+  - python-dotenv
+  - tk
   - pillow
+  - oss2
   - pytest
   - httpx

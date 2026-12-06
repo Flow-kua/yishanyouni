@@ -1,11 +1,15 @@
 import json
 from concurrent.futures import ThreadPoolExecutor
 from io import BytesIO
+from urllib.error import HTTPError
 
 import pytest
 from fastapi.testclient import TestClient
 
 from app.adapters.ali_tryon import AliTryon
+from app.adapters.glm import GlmRecognition
+from app.adapters.glm_story import GlmStory
+from app.adapters.glm_stylist import GlmStylist
 from app.db import connect, now, uid
 from app.config import Settings
 from app.main import create_app
@@ -195,6 +199,35 @@ def test_invalid_provider_recommendation_and_timeout(client):
     response = client.post("/api/stylist/chat", json={"text": "散步"})
     assert response.status_code == 504
     assert "内部错误" not in response.text
+
+
+def test_glm_authentication_failure_is_visible_in_all_three_flows(client, monkeypatch):
+    saved = outfit(client)
+    sid = saved["story"]["id"]
+    providers = client.app.state.providers
+    providers["recognition"] = GlmRecognition("test-key")
+    providers["stylist"] = GlmStylist("test-key")
+    providers["story"] = GlmStory("test-key")
+
+    def reject(req, **_kwargs):
+        raise HTTPError(req.full_url, 401, "upstream private details", {}, None)
+
+    monkeypatch.setattr("app.adapters.chat_completion.request.urlopen", reject)
+    message = "智谱 API Key 验证失败，请检查服务配置"
+
+    draft = upload(client)
+    assert draft["status"] == "failed"
+    assert draft["error"].startswith(message)
+
+    response = client.post("/api/stylist/recommend", json={"text": "通勤"})
+    assert response.status_code == 502
+    assert response.json()["error"]["code"] == "PROVIDER_AUTH_FAILED"
+    assert response.json()["message"] == message
+
+    generation_id = client.post(f"/api/stories/{sid}/generations").json()["data"]["id"]
+    story = client.get(f"/api/story-generations/{generation_id}").json()["data"]
+    assert story["status"] == "failed"
+    assert story["error"] == message
 
 
 def test_owner_boundary_and_controlled_media(client, settings):

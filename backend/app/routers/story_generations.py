@@ -2,6 +2,7 @@ import json
 
 from fastapi import APIRouter, BackgroundTasks, Request
 
+from ..adapters.chat_completion import ProviderAuthenticationError
 from ..common import fail, media_url, ok, owned
 from ..config import OWNER
 from ..db import connect, now, uid
@@ -93,18 +94,20 @@ def execute(settings, adapter, generation_id, prompt=""):
                 "UPDATE story_generations SET status='succeeded', title=?, content=?, card_image_ref=?, error=NULL, updated_at=? WHERE id=? AND owner_id=?",
                 (title, content, card_image_ref, now(), generation_id, OWNER),
             )
+    except ProviderAuthenticationError as exc:
+        error = str(exc)
     except TimeoutError:
-        with connect(settings) as db:
-            db.execute(
-                "UPDATE story_generations SET status='failed', error='故事生成超时，请重试', updated_at=? WHERE id=? AND owner_id=?",
-                (now(), generation_id, OWNER),
-            )
+        error = "故事生成超时，请重试"
     except Exception:
-        with connect(settings) as db:
-            db.execute(
-                "UPDATE story_generations SET status='failed', error='故事生成失败，请重试', updated_at=? WHERE id=? AND owner_id=?",
-                (now(), generation_id, OWNER),
-            )
+        error = "故事生成失败，请重试"
+    else:
+        return
+
+    with connect(settings) as db:
+        db.execute(
+            "UPDATE story_generations SET status='failed', error=?, updated_at=? WHERE id=? AND owner_id=?",
+            (error, now(), generation_id, OWNER),
+        )
 
 
 @router.post("/api/stories/{sid}/generations", status_code=202, response_model=Envelope[StoryGenerationOut])

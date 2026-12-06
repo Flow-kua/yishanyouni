@@ -8,16 +8,17 @@ from ..schemas import Envelope, TaskOut, TryOnCreate
 router = APIRouter(prefix="/api/tryon/tasks", tags=["虚拟试衣"])
 
 
-def execute(settings, adapter, tid):
+def execute(settings, adapter, tid, gender):
     try:
         with connect(settings) as db:
             task = owned(db, "tryon_tasks", tid)
             outfit = outfit_view(db, task["outfit_id"])
             image_paths = [settings.media_dir / owned(db, "media", c["image_ref"])["filename"] for c in outfit["items"]]
+            categories = [c["category"] for c in outfit["items"]]
             db.execute("UPDATE tryon_tasks SET status='processing', updated_at=? WHERE id=? AND owner_id=?", (now(), tid, OWNER))
         ref = uid()
         filename = f"{ref}.png"
-        adapter.render(image_paths, settings.media_dir / filename)
+        adapter.render(image_paths, settings.media_dir / filename, gender=gender, categories=categories)
         with connect(settings) as db:
             db.execute("INSERT INTO media (id,owner_id,filename,mime,created_at,claimed) VALUES (?,?,?,?,?,1)", (ref, OWNER, filename, "image/png", now()))
             db.execute("UPDATE tryon_tasks SET status='succeeded', result_ref=?, updated_at=? WHERE id=? AND owner_id=?", (ref, now(), tid, OWNER))
@@ -47,7 +48,7 @@ def create(body: TryOnCreate, request: Request, background: BackgroundTasks):
         tid, timestamp = uid(), now()
         db.execute("INSERT INTO tryon_tasks VALUES (?,?,?,?,?,?,?,?,?,?)", (tid, OWNER, body.outfit_id, "pending", adapter.provider, int(adapter.is_mock), None, None, timestamp, timestamp))
         result = task_view(owned(db, "tryon_tasks", tid))
-    background.add_task(execute, request.app.state.settings, adapter, tid)
+    background.add_task(execute, request.app.state.settings, adapter, tid, body.gender)
     return ok(result, "已创建试衣任务")
 
 

@@ -108,14 +108,16 @@ When the adapter times out, the task becomes `failed` with the fixed error “�
 ## 试衣任务
 
 1. 客户端先调用 `POST /api/outfits` 保存套装和故事。
-2. 成功后调用 `POST /api/tryon/tasks`，传 `outfit_id`，202 返回任务。
+2. 成功后调用 `POST /api/tryon/tasks`，传 `{"outfit_id": "套装ID", "gender": "female"}`，202 返回任务。`gender` 可选（`male`/`female`，默认 `female`），用于选择官方模特模板；真实试衣服务（aidge）单次最多支持 6 件衣物，超出返回 422 `TRYON_TOO_MANY_ITEMS`，套装与故事不受影响。
 3. 用 `GET /api/tryon/tasks/{id}` 查询 `pending → processing → succeeded/failed`，前端也可刷新套装详情。
 
-运行中的同套装任务复用；完成或失败后可再创建新任务。成功的 `result_url` 是带醒目标记的 Mock 衣物拼图；失败有可读 `error`，不会回滚套装或故事。服务启动时将未完成任务标记为失败；用户可重试。
+运行中的同套装任务复用；完成或失败后可再创建新任务。成功的 `result_url` 是生成的效果图（Mock 为带醒目标记的衣物拼图，真实适配器为模特上身图）；失败有可读 `error`，不会回滚套装或故事。服务启动时将未完成任务标记为失败；用户可重试。
 
 超时任务会落为 `failed`，`error` 固定为“试衣生成超时，请重试”，不暴露异常细节；普通失败继续使用现有失败文案。
 
-An in-flight task for the same outfit is reused; a completed or failed task can be retried. A successful `result_url` is a clearly labeled Mock clothing collage; failures are readable and do not roll back the outfit or story. On startup, unfinished tasks become failed and can be retried. A timeout uses the fixed error “试衣生成超时，请重试” without exposing exception details; ordinary failures keep the existing failure message.
+Step 2 accepts an optional `gender` (`male`/`female`, default `female`) to pick the official model template; the real try-on provider (aidge) supports at most 6 items per task and returns 422 `TRYON_TOO_MANY_ITEMS` beyond that, leaving the outfit and story untouched.
+
+An in-flight task for the same outfit is reused; a completed or failed task can be retried. A successful `result_url` is the generated result image (a labeled Mock collage, or a model try-on image from the real provider); failures are readable and do not roll back the outfit or story. On startup, unfinished tasks become failed and can be retried. A timeout uses the fixed error “试衣生成超时，请重试” without exposing exception details; ordinary failures keep the existing failure message.
 
 ## 删除和访问范围
 
