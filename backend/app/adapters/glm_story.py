@@ -5,10 +5,7 @@ generate()：根据套装摘要 + 用户提示，用 LLM 写穿搭故事（title
 """
 import json
 from pathlib import Path
-from urllib import error as urlerror
-from urllib import request
-
-GLM_API_URL = "https://open.bigmodel.cn/api/paas/v4/chat/completions"
+from .chat_completion import GLM_ENDPOINT, complete
 
 SYSTEM_PROMPT = (
     "你是穿搭故事写手。根据用户的一套穿搭（衣物摘要 + 风格）和用户提示，写一段有温度、有画面感的穿搭故事。"
@@ -30,9 +27,11 @@ class GlmStory:
     provider = "glm"
     is_mock = False
 
-    def __init__(self, api_key, model="glm-4-flash"):
+    def __init__(self, api_key, model="glm-4-flash", *, endpoint=GLM_ENDPOINT, provider="glm"):
         self.api_key = api_key
         self.model = model
+        self.endpoint = endpoint
+        self.provider = provider
 
     def generate(self, outfit_summary, effect_images, prompt, card_image_path=None):
         if not isinstance(outfit_summary, dict):
@@ -90,19 +89,7 @@ class GlmStory:
             ],
             "temperature": 0.7,
         }
-        req = request.Request(
-            GLM_API_URL,
-            data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
-            headers={"Authorization": f"Bearer {self.api_key}", "Content-Type": "application/json"},
-            method="POST",
-        )
-        try:
-            with request.urlopen(req, timeout=30) as resp:
-                return json.loads(resp.read().decode("utf-8"))["choices"][0]["message"]["content"]
-        except urlerror.HTTPError as e:
-            raise RuntimeError(f"故事生成返回错误（HTTP {e.code}）") from e
-        except urlerror.URLError as e:
-            raise TimeoutError("故事生成连接超时，请重试") from e
+        return complete(self.endpoint, self.api_key, payload, provider=self.provider, service="故事生成")
 
     def _parse_json(self, text):
         t = text.strip()

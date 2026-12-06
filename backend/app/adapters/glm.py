@@ -7,10 +7,8 @@ import base64
 import json
 import mimetypes
 from pathlib import Path
-from urllib import error as urlerror
-from urllib import request
+from .chat_completion import GLM_ENDPOINT, complete
 
-API_URL = "https://open.bigmodel.cn/api/paas/v4/chat/completions"
 
 # 与 schemas.py 的枚举保持一致；这里做最终兜底校验。
 CATEGORIES = ["上衣", "裤子", "鞋", "帽子", "外套", "配饰", "其他"]
@@ -56,9 +54,11 @@ class GlmRecognition:
     provider = "glm"
     is_mock = False
 
-    def __init__(self, api_key: str, model: str = "glm-4v-flash"):
+    def __init__(self, api_key: str, model: str = "glm-4v-flash", *, endpoint=GLM_ENDPOINT, provider="glm"):
         self.api_key = api_key
         self.model = model
+        self.endpoint = endpoint
+        self.provider = provider
 
     def recognize(self, image_path: Path) -> dict:
         image_path = Path(image_path)
@@ -76,21 +76,7 @@ class GlmRecognition:
             }],
             "temperature": 0.1,
         }
-        req = request.Request(
-            API_URL,
-            data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
-            headers={"Authorization": f"Bearer {self.api_key}", "Content-Type": "application/json"},
-            method="POST",
-        )
-        try:
-            with request.urlopen(req, timeout=30) as resp:
-                body = json.loads(resp.read().decode("utf-8"))
-        except urlerror.HTTPError as e:
-            raise RuntimeError(f"识别服务返回错误（HTTP {e.code}）") from e
-        except urlerror.URLError as e:
-            raise TimeoutError("识别服务连接超时，请重试") from e
-
-        content = body["choices"][0]["message"]["content"]
+        content = complete(self.endpoint, self.api_key, payload, provider=self.provider, service="识别")
         return self._parse(content)
 
     def _parse(self, content: str) -> dict:
@@ -99,16 +85,18 @@ class GlmRecognition:
             text = text.strip("`")
             if text.startswith("json"):
                 text = text[4:]
-        try:
-            obj = json.loads(text)
-        except (json.JSONDecodeError, TypeError):
-            obj = {}
+        obj = json.loads(text)
+        if not isinstance(obj, dict):
+            raise ValueError("识别结果应为 JSON 对象")
+        color_group = _one(obj.get("color_group"), COLOR_GROUPS)
+        name = obj.get("name")
+        color = obj.get("color")
 
         return {
-            "name": (obj.get("name") or "待命名衣物")[:100],
+            "name": name.strip()[:100] if isinstance(name, str) else "",
             "category": _one(obj.get("category"), CATEGORIES) or "其他",
-            "color": (obj.get("color") or "待填写")[:100],
-            "color_group": _one(obj.get("color_group"), COLOR_GROUPS),
+            "color": (color.strip()[:100] if isinstance(color, str) else "") or color_group or "",
+            "color_group": color_group,
             "material": _one(obj.get("material"), MATERIALS),
             "pattern": _one(obj.get("pattern"), PATTERNS),
             "style": _many(obj.get("style"), STYLES),

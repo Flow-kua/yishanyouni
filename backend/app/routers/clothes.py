@@ -5,6 +5,9 @@ import warnings
 from fastapi import APIRouter, File, Form, Request, UploadFile
 from PIL import Image, ImageOps, UnidentifiedImageError
 
+from starlette.concurrency import run_in_threadpool
+
+from ..adapters.chat_completion import ProviderAuthenticationError
 from ..common import clothing_view, fail, media_url, ok, outfit_view, owned
 from ..config import OWNER
 from ..db import connect, now, uid
@@ -19,8 +22,11 @@ def recognize(request, media):
     try:
         suggested = adapter.recognize(request.app.state.settings.media_dir / media["filename"])
         return {"status": "succeeded", "provider": adapter.provider, "is_mock": adapter.is_mock, "suggestions": suggested, "error": None}
+    except ProviderAuthenticationError as exc:
+        error = f"{exc}。你也可以手动填写衣物属性"
     except Exception:
-        return {"status": "failed", "provider": adapter.provider, "is_mock": adapter.is_mock, "suggestions": {"name": "", "category": "其他", "color": ""}, "error": "识别暂不可用，可以重试或手动填写"}
+        error = "识别暂不可用，可以重试或手动填写"
+    return {"status": "failed", "provider": adapter.provider, "is_mock": adapter.is_mock, "suggestions": {"name": "", "category": "其他", "color": ""}, "error": error}
 
 
 @router.get("/drafts", response_model=Envelope[list[DraftOut]])
@@ -64,8 +70,12 @@ async def recognition(request: Request, file: UploadFile | None = File(None), im
                 fail(415, "INVALID_IMAGE", "图片无法解码，请更换有效的 JPEG、PNG 或 WebP")
             media = {"id": ref, "filename": filename, "claimed": 0}
             db.execute("INSERT INTO media (id,owner_id,filename,mime,created_at) VALUES (?,?,?,?,?)", (ref, OWNER, filename, "image/jpeg", now()))
-        result = recognize(request, media)
-        db.execute("UPDATE media SET recognition=? WHERE id=?", (json.dumps(result, ensure_ascii=False), media["id"]))
+    result = await run_in_threadpool(recognize, request, media)
+    with connect(settings) as db:
+        updated = db.execute("UPDATE media SET recognition=? WHERE id=? AND claimed=0",
+                             (json.dumps(result, ensure_ascii=False), media["id"]))
+        if updated.rowcount == 0:
+            fail(409, "ALREADY_SAVED", "图片已保存为衣物，请在衣橱编辑")
     return ok({**result, "image_ref": media["id"], "image_url": media_url(media["id"])}, "请确认衣物属性后保存")
 
 

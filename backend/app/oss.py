@@ -3,6 +3,9 @@ from pathlib import Path
 from typing import Any, Callable
 
 
+TRYON_IMAGE_LINK_SECONDS = 600
+
+
 class OSSUploader:
     def __init__(self, settings, client_factory: Callable[[Any], Any] | None = None):
         self.settings = settings
@@ -17,7 +20,7 @@ class OSSUploader:
 
         region = settings.oss_endpoint.split(".")[0].removeprefix("oss-")
         auth = oss2.AuthV4(settings.ali_ak_id, settings.ali_ak_secret)
-        return oss2.Bucket(auth, settings.oss_endpoint, settings.oss_bucket, region=region)
+        return oss2.Bucket(auth, f"https://{settings.oss_endpoint}", settings.oss_bucket, region=region)
 
     def upload(self, local_path: Path, key: str | None = None) -> str:
         required = {
@@ -37,4 +40,4 @@ class OSSUploader:
 
         client = self.client_factory(self.settings)
         client.put_object_from_file(key, str(local_path))
-        return f"https://{self.settings.oss_bucket}.{self.settings.oss_endpoint}/{key}"
+        return client.sign_url("GET", key, TRYON_IMAGE_LINK_SECONDS, slash_safe=True)
