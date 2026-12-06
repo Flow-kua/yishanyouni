@@ -1,6 +1,6 @@
 """阿里云 AiTryOn 虚拟试穿实现（电商经营助手 Aidge）。
 
-render()：本地衣服图 → OSS 公网 URL → AiTryOn（官方模特模板 + 衣服图）→ 结果图存 output_path。
+render()：本地衣服图 → OSS 临时签名 URL → AiTryOn（官方模特模板 + 衣服图）→ 结果图存 output_path。
 规则：请求超时 30s 抛 TimeoutError；单次 ≤6 件；多件试穿先合成 ≤2 张白底拼图。
 """
 import hashlib

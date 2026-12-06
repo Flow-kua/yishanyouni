@@ -15,12 +15,16 @@ import { useSiteAudio } from '../hooks/useSiteAudio';
 const nebulaUrl = '/assets/nebula/index.html';
 const pages: readonly Page[] = ['home', 'wardrobe', 'nebula', 'memories', 'liukanshan', 'community'];
 function currentPage(): Page {
-  const hash = location.hash.slice(1);
+  const hash = location.hash.slice(1).split('?', 1)[0];
   return pages.find(page => page === hash) ?? 'home';
+}
+function currentNebulaCore() {
+  return new URLSearchParams(location.hash.split('?')[1]).get('core');
 }
 
 export function App() {
   const [page, setPage] = useState<Page>(currentPage);
+  const [nebulaCore, setNebulaCore] = useState(currentNebulaCore);
   const [intro, setIntro] = useState(() => currentPage() === 'home' && !window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   const finishIntro = useCallback(() => setIntro(false), []);
   useSiteAudio(intro && page === 'home');
@@ -52,8 +56,11 @@ export function App() {
       const next = currentPage();
       // navigate() 里已经 setPage 过一次，这里同值时直接 bail out，省掉一次多余调度
       setPage(prev => (prev === next ? prev : next));
+      setNebulaCore(next === 'nebula' ? currentNebulaCore() : null);
       // 从星云返回时补拉数据：挪到下一帧，别和切页渲染挤在同一个任务里
-      if (new URL(event.oldURL).hash === '#nebula') window.setTimeout(() => void refresh(), 0);
+      if (new URL(event.oldURL).hash.split('?', 1)[0] === '#nebula' && next !== 'nebula') {
+        window.setTimeout(() => void refresh(), 0);
+      }
     };
     const onPageShow = (event: PageTransitionEvent) => {
       if (event.persisted) void refresh();
@@ -66,9 +73,10 @@ export function App() {
     };
   }, [refresh]);
   useEffect(() => { if (!toast) return; const timer = setTimeout(() => setToast(''), 4500); return () => clearTimeout(timer); }, [toast]);
-  function navigate(p: Page) {
+  function navigate(p: Page, core: string | null = null) {
     setPage(p);
-    location.hash = p;
+    setNebulaCore(core);
+    location.hash = core ? `${p}?${new URLSearchParams({ core })}` : p;
     window.scrollTo({ top: 0 });
   }
   function openUpload(draft: Draft | null = null) { setUploadDraft(draft); setUpload(true); }
@@ -80,12 +88,16 @@ export function App() {
   }, [clothes, category, sortName]);
 
   if (page === 'home') return <><Home onNavigate={navigate} />{intro && <Intro onDone={finishIntro} />}</>;
+  if (page === 'nebula') {
+    const params = new URLSearchParams({ layout: 'full' });
+    if (nebulaCore) params.set('core', nebulaCore);
+    return <main className="nebula-workspace"><iframe className="nebula-frame" src={`${nebulaUrl}?${params}`} title="穿搭星云" /></main>;
+  }
 
   const needsData = page === 'wardrobe' || page === 'memories';
   return <>
     <InteriorScene page={page} navigate={navigate}>
       {error && needsData && <Notice retry={() => void refresh()}>{error}</Notice>}
-      {page === 'nebula' && <iframe className="nebula-frame" src={nebulaUrl} title="穿搭星云" />}
       {page === 'liukanshan' && <AvatarPage />}
       {page === 'community' && <CommunityScene />}
       {needsData && (loading ? <div className="empty-state" role="status"><Icon name="hanger" size={36} /><h2>正在打开你的衣橱…</h2></div> : <>
@@ -97,7 +109,7 @@ export function App() {
     </InteriorScene>
     {toast && <div className="toast" role="status"><Icon name="check" size={18} />{toast}</div>}
     {upload && <UploadModal initial={uploadDraft} maxMB={health?.max_upload_mb || 8} onClose={() => { setUpload(false); void refresh(); }} onSaved={c => { setUpload(false); setToast(`「${c.name}」已加入衣橱`); void refresh(); }} />}
-    {clothing && <ClothingDetail clothing={clothing} onClose={() => setClothing(null)} onChanged={() => void refresh()} onOutfit={openOutfit} />}
+    {clothing && <ClothingDetail clothing={clothing} onClose={() => setClothing(null)} onChanged={() => void refresh()} onOutfit={openOutfit} onStartNebula={id => { setClothing(null); navigate('nebula', id); }} />}
     {outfit && <OutfitDetail key={outfit.id} initial={outfit} onClose={() => { setOutfit(null); void refresh(); }} onChanged={() => void refresh()} />}
   </>;
 }

@@ -25,7 +25,7 @@ def create_app(settings: Settings | None = None):
 
     app = FastAPI(title="衣衫有你 API", version="1.0.0", lifespan=lifespan,
                   responses={status: {"model": ErrorEnvelope} for status in (400, 404, 409, 413, 415, 422, 500, 502, 504)},
-                  description="本地单用户演示；衣物和故事真实保存；AI 服务均为 Mock。所有业务路径以 /api 开头。")
+                  description="本地单用户演示，支持保存衣物和故事。AI 服务默认使用 Mock。所有业务路径以 /api 开头。")
     app.state.settings = settings
     app.state.providers = providers(settings)
 

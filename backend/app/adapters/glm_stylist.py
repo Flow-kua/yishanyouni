@@ -5,10 +5,9 @@
 """
 import json
 import time
-from urllib import error as urlerror
 from urllib import parse, request
 
-GLM_API_URL = "https://open.bigmodel.cn/api/paas/v4/chat/completions"
+from .chat_completion import GLM_ENDPOINT, complete
 
 SYSTEM_PROMPT = (
     "你是穿搭助手。根据用户衣橱、已选衣物和需求给出搭配建议。"
@@ -31,9 +30,11 @@ class GlmStylist:
     provider = "glm"
     is_mock = False
 
-    def __init__(self, api_key, model="glm-4-flash", zhihu_secret="", zhihu_base="https://developer.zhihu.com"):
+    def __init__(self, api_key, model="glm-4-flash", zhihu_secret="", zhihu_base="https://developer.zhihu.com", *, endpoint=GLM_ENDPOINT, provider="glm"):
         self.api_key = api_key
         self.model = model
+        self.endpoint = endpoint
+        self.provider = provider
         self.zhihu_secret = zhihu_secret
         self.zhihu_url = zhihu_base.rstrip("/") + "/api/v1/content/zhihu_search"
 
@@ -74,19 +75,7 @@ class GlmStylist:
             ],
             "temperature": 0.2,
         }
-        req = request.Request(
-            GLM_API_URL,
-            data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
-            headers={"Authorization": f"Bearer {self.api_key}", "Content-Type": "application/json"},
-            method="POST",
-        )
-        try:
-            with request.urlopen(req, timeout=30) as resp:
-                return json.loads(resp.read().decode("utf-8"))["choices"][0]["message"]["content"]
-        except urlerror.HTTPError as e:
-            raise RuntimeError(f"建议服务返回错误（HTTP {e.code}）") from e
-        except urlerror.URLError as e:
-            raise TimeoutError("建议服务连接超时，请重试") from e
+        return complete(self.endpoint, self.api_key, payload, provider=self.provider, service="建议")
 
     def _parse_json(self, text):
         t = text.strip()

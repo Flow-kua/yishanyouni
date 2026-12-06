@@ -15,6 +15,8 @@
 
   var CATEGORIES = ["全部", "上衣", "裤子", "鞋", "外套", "配饰", "其他"];
   var HOLD_MS = 620;
+  var params = new URLSearchParams(location.search);
+  var requestedCoreId = params.get("core");
 
   var state = {
     clothes: [],
@@ -22,6 +24,7 @@
     loading: true,
     failed: null,
     currentOutfit: null,
+    lastCoreId: null,
     applying: false,
     tryonToken: 0,
     holdTimer: null,
@@ -35,6 +38,7 @@
     storyTryon: false,
     tryonReady: null,
     detailToken: 0,
+    detailClothId: null,
     ai: { open: false, token: 0, contextKey: "", baseIds: [], schemes: [] },
   };
 
@@ -98,6 +102,10 @@
     if (!modal) return;
     modal.classList.remove("is-open");
     modal.setAttribute("aria-hidden", "true");
+    if (id === "clothModal") {
+      state.detailClothId = null;
+      state.detailToken += 1;
+    }
     if (!$(".modal.is-open")) document.body.style.overflow = "";
     if (id === "tryonModal" && state.tryonReady) {
       var ready = state.tryonReady;
@@ -248,6 +256,15 @@
       renderFilters();
       renderClothes();
       updateApiPill();
+      if (requestedCoreId) {
+        var requested = window.Wardrobe.byId[requestedCoreId];
+        requestedCoreId = null;
+        if (requested) {
+          openNebula(requested);
+        } else {
+          toast("error", "没有找到这件衣物", "请从衣橱重新选择星云核心。");
+        }
+      }
     } catch (err) {
       state.loading = false;
       state.failed = err;
@@ -314,12 +331,37 @@
     openClothDetail(card.getAttribute("data-id"));
   }
 
+  function rememberCore(coreId) {
+    state.lastCoreId = coreId;
+    var frameUrl = new URL(location.href);
+    if (frameUrl.searchParams.get("core") !== coreId) {
+      frameUrl.searchParams.set("core", coreId);
+      window.history.replaceState(window.history.state, "", frameUrl);
+    }
+    if (window.parent === window || params.get("layout") !== "full") return;
+    try {
+      var pageUrl = new URL(window.parent.location.href);
+      var route = pageUrl.hash.split("?", 2);
+      if (route[0] !== "#nebula") return;
+      var query = new URLSearchParams(route[1]);
+      if (query.get("core") === coreId) return;
+      query.set("core", coreId);
+      pageUrl.hash = route[0] + "?" + query.toString();
+      // 只更新当前历史条目，保持 iframe 和画布状态。
+      window.parent.history.replaceState(window.parent.history.state, "", pageUrl);
+    } catch (error) {
+      if (error.name !== "SecurityError") throw error;
+    }
+  }
+
   function openNebula(item, preset) {
     if (!window.Nebula) {
       toast("error", "星云组件尚未就绪", "请确认 js/nebula.js 已正确加载。");
       return;
     }
+    if (!item || window.Nebula.isOpen()) return;
     window.Nebula.open(item, preset);
+    rememberCore(item.id);
   }
 
   /* ------------------------------------------------------------
@@ -481,8 +523,8 @@
         "</div>" +
       "</div>";
     $("#clothModalFoot").textContent = live
-      ? "属性来自 D 的实时衣物档案，与 A 识别结果同步。"
-      : "本地演示档案；接入后端后从衣物详情接口读取。";
+      ? "属性来自实时衣物档案。点「完成」，以这件衣物作为核心进入星云。"
+      : "当前为演示档案。点「完成」，以这件衣物作为核心进入星云。";
     var badge = $("#clothModeBadge");
     badge.textContent = live ? "LIVE" : "MOCK";
     badge.classList.toggle("is-live", live);
@@ -520,6 +562,7 @@
       toast("error", "没有找到这件衣物", "它可能已经不在衣橱里了。");
       return;
     }
+    state.detailClothId = item.id;
     var token = ++state.detailToken;
     var p = item.palette || {};
     var body = $("#clothDetailBody");
@@ -1011,12 +1054,22 @@
 
   function bindShell() {
     $("#navNebula").addEventListener("click", function () {
-      var core = (state.currentOutfit && window.Wardrobe.byId[state.currentOutfit.coreId]) ||
-        state.clothes[0];
-      if (core) openNebula(core, state.currentOutfit ? {
-        selectedIds: state.currentOutfit.items.map(function (i) { return i.id; }),
-        style: state.currentOutfit.style,
+      var outfit = state.currentOutfit;
+      var core = window.Wardrobe.byId[state.lastCoreId] ||
+        (outfit && window.Wardrobe.byId[outfit.coreId]) || state.clothes[0];
+      if (core) openNebula(core, outfit && outfit.coreId === core.id ? {
+        selectedIds: outfit.items.map(function (i) { return i.id; }),
+        style: outfit.style,
       } : null);
+    });
+    $("#clothConfirm").addEventListener("click", function () {
+      var item = window.Wardrobe.byId[state.detailClothId];
+      closeModal("clothModal");
+      if (!item) {
+        toast("error", "没有找到这件衣物", "它可能已经不在衣橱里了。");
+        return;
+      }
+      openNebula(item);
     });
     $("#apiPill").addEventListener("click", function () {
       var info = window.Api.info();
@@ -1124,7 +1177,7 @@
      启动
      ------------------------------------------------------------ */
   async function boot() {
-    document.body.classList.toggle("is-embedded", window.parent !== window);
+    document.body.classList.toggle("is-embedded", window.parent !== window && params.get("layout") !== "full");
     paintAllStars();
     bindShell();
     updateApiPill();

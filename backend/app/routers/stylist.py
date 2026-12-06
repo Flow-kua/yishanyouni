@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Request
 
+from ..adapters.chat_completion import ProviderAuthenticationError
 from ..common import clothing_view, fail, ok, owned
 from ..config import OWNER
 from ..db import connect, now, uid
@@ -23,6 +24,8 @@ def respond(body, request, mode):
         history = list(reversed([dict(r) for r in db.execute("SELECT role,content FROM chat_messages WHERE session_id=? ORDER BY id DESC LIMIT ?", (sid, rounds * 2))]))
     try:
         result = request.app.state.providers["stylist"].respond(clothes, body.selected_ids, body.text, history, mode)
+    except ProviderAuthenticationError as exc:
+        fail(502, "PROVIDER_AUTH_FAILED", str(exc))
     except TimeoutError:
         fail(504, "PROVIDER_TIMEOUT", "助手响应超时，请稍后重试")
     except Exception:

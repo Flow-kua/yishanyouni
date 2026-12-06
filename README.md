@@ -38,11 +38,17 @@
 | 刘看山虚拟形象 | 后续开发目标 |
 | 穿搭社区 | 建设中占位页面 |
 
-识别、建议和试衣尚未接入真实 AI 服务。当前版本用于本地演示；多人使用和公开部署前，需要补齐身份认证、数据隔离与图片访问控制。
+衣物识别、穿搭建议、虚拟试衣和故事生成默认使用模拟服务，也可以配置真实服务。多人使用和公开部署前，需要补齐身份认证、数据隔离与图片访问控制。
 
-Recognition, recommendations, and try-on are not connected to real AI services. The local demo uses registered Mock providers; real deployments still need authentication, data isolation, and image access controls.
+Recognition, recommendations, try-on, and story generation use Mock providers by default and can be configured to use real services. Public deployments need authentication, data isolation, and image access controls.
 
 ## 配置变量 / Configuration variables
+
+激活 `yishan-mvp` 后，在项目根目录运行 `python scripts/configure_ai.py`，可打开本地 AI 配置窗口。窗口将配置保存到 Git 忽略的 `.env`，也可以参照 `.env.example` 手动填写。
+
+保存后用 `bash scripts/start.sh` 启动或重启开发服务。这个脚本会加载 `.env`，进程已有的同名环境变量优先。直接用 Uvicorn 启动 `app.main:app` 时，服务从启动环境获取配置。
+
+选用通义千问时，衣物识别、穿搭建议和故事生成可共用一个百炼 API Key。使用工作空间密钥时，在配置窗口同时填写该工作空间的 OpenAI 兼容地址。衣物识别默认用 `qwen3-vl-plus`，建议与故事默认用 `qwen-flash`。选择照片后会自动回填可识别的属性，检查后即可保存。
 
 | 变量 / Variable | 默认值 / Default | 说明 / Description |
 | --- | --- | --- |
@@ -55,7 +61,7 @@ Recognition, recommendations, and try-on are not connected to real AI services. 
 | `YISHAN_MAX_UPLOAD_MB` | `8` | 图片上传上限，范围 1–20 MB / Upload limit, 1–20 MB. |
 | `YISHAN_MOCK_RECOGNITION_FAIL` | `0` | 设为 `1` 模拟识别失败 / Set to `1` to simulate recognition failure. |
 | `YISHAN_MOCK_TRYON_FAIL` | `0` | 设为 `1` 模拟试衣失败 / Set to `1` to simulate try-on failure. |
-| `YISHAN_OSS_ENDPOINT` / `YISHAN_OSS_BUCKET` / `YISHAN_ALI_AK_ID` / `YISHAN_ALI_AK_SECRET` | 空 / Empty | OSS 公网图片上传配置，四项需同时设置 / Public OSS image-upload settings; all four must be set. |
+| `YISHAN_OSS_ENDPOINT` / `YISHAN_OSS_BUCKET` / `YISHAN_ALI_AK_ID` / `YISHAN_ALI_AK_SECRET` | 空 / Empty | 试衣图片的 OSS 外网域名、Bucket 和有读写权限的凭证。Bucket 可保持私有，后端向 Aidge 提供 10 分钟有效的图片链接。 |
 
 Provider configuration is validated during startup. An unregistered value raises an error listing the available values; the default behavior remains all-Mock.
 
@@ -88,8 +94,7 @@ Windows/macOS 启动步骤尚未真机验证；`environment.lock.yml` 仅记录�
 
 ## 后续方向
 
-- 接入真实衣物识别、穿搭建议与虚拟试衣服务。
-- 增加 AI 故事卡片生成能力。
+- 验证真实衣物识别、穿搭建议、虚拟试衣与故事生成服务。
 - 确认并实现刘看山虚拟形象方案。
 - 完善身份认证、用户数据隔离及部署方案。
 
