@@ -5545,6 +5545,15 @@
             "type": "string",
             "pattern": "^[a-f0-9]{32}$",
             "title": "Outfit Id"
+          },
+          "gender": {
+            "type": "string",
+            "enum": [
+              "male",
+              "female"
+            ],
+            "title": "Gender",
+            "default": "female"
           }
         },
         "additionalProperties": false,
