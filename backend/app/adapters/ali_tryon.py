@@ -17,7 +17,7 @@ from PIL import Image, ImageOps
 
 from ..oss import OSSUploader
 
-REQUEST_TIMEOUT = 30
+REQUEST_TIMEOUT = 120
 
 # 项目衣橱分类 → AiTryOn ClothType；配饰/其他不映射，交给 AI 自动识别
 CATEGORY_TO_CLOTH_TYPE = {
