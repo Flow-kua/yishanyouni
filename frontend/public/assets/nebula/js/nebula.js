@@ -833,7 +833,7 @@
     els.nebula.setAttribute("aria-hidden", "true");
     document.body.style.overflow = "";
     els.stage.classList.remove("is-panning");
-    if (state.opts && typeof state.opts.onClose === "function") state.opts.onClose();
+    if (state.opts && typeof state.opts.onClose === "function") state.opts.onClose(true);
     if (state.returnFocus && state.returnFocus.focus) {
       try { state.returnFocus.focus(); } catch (e) {}
     }

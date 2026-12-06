@@ -1160,6 +1160,7 @@ kbd {
 }
 
 .nebula-top-right { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+.nebula-wardrobe-link { text-decoration:none; white-space:nowrap; }
 .nebula-pill {
   padding: 9px 15px;
   border-radius: 999px;
@@ -2866,7 +2867,9 @@ kbd {
   .cloth-visual { aspect-ratio: 1 / 1; }
   .hold-note { font-size: 9px; flex-wrap: wrap; }
   .hold-note-sub { display: none; }
-  .nebula-top-right .nebula-pill { display: none; }
+  .nebula-top-right #nebulaCount { display: none; }
+  .nebula-top-right { gap: 5px; }
+  .nebula-top-right .nebula-wardrobe-link { padding-inline: 8px; }
   .nebula-toolbar { width: calc(100vw - 16px); justify-content: space-between; }
   .tool-btn { padding: 0 8px; }
   .tool-btn svg { display: none; }

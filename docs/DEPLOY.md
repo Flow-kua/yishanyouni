@@ -1,8 +1,8 @@
 # 部署指南
 
-衣衫有你 = FastAPI 后端 + SQLite + 本地媒体文件，前端构建产物由后端同源托管。
+衣衫有你 = FastAPI 后端 + SQLite + 媒体文件，前端构建产物由后端同源托管。公开衣橱通过同一台服务共享，个人衣橱和草稿保存在用户浏览器。
 **架构约束**：后台任务（试衣/故事生成）与数据库都在单个进程内，必须单实例常驻运行，
-不能多 worker、不能用无状态 Serverless。部署后任何人访问 `http://服务器IP:8000` 即可使用（单用户演示，所有人共享同一份衣橱数据）。
+不能多 worker、不能用无状态 Serverless。部署后访问 `http://服务器IP:8000` 即可使用。将 `YISHAN_ENABLE_SERVER_DEMO` 保持为 `0`，以关闭旧版单用户演示的共享衣物、故事和媒体接口。公开部署可在反代层按需要限制发布者。
 
 ## 方式一：Docker（推荐）
 
@@ -45,6 +45,7 @@ cd backend && tmux new -s yishan 'python -m uvicorn app.main:app --host 0.0.0.0 
 | 变量 | 必填 | 说明 |
 |---|---|---|
 | `YISHAN_DATA_DIR` | 否 | 数据目录（SQLite+图片），默认项目 data/；Docker 已设为 /app/data |
+| `YISHAN_SEED_DEMO_WARDROBE` | 否 | 默认 `1`，开放 20 件演示衣物供浏览器首次加入衣橱。设 `0` 可关闭。 |
 | `YISHAN_RECOGNITION_PROVIDER` | 否 | `mock` / `glm`（真实识别需配下两行） |
 | `YISHAN_RECOGNITION_API_KEY` / `YISHAN_RECOGNITION_MODEL` | glm 时 | 智谱 GLM-4V 密钥与模型 |
 | `YISHAN_STYLIST_PROVIDER` | 否 | `mock` / `glm`（真实建议需配 key 与知乎 secret） |
