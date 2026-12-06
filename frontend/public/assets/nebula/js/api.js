@@ -20,6 +20,7 @@
   const MOCK_DELAY = 680;
 
   const mode = IS_FILE || params.get("mode") === "demo" ? "mock" : "live";
+  const deviceWardrobe = mode === "live" && params.get("mode") !== "server-demo";
   let failNext = false;
   let sessionId = null;
   const mockStore = { outfits: {}, tasks: {}, idem: {}, stories: {} };
@@ -74,6 +75,10 @@
   /* ---------------------------------------------------------------- 实时接口 */
   async function request(path, options) {
     options = options || {};
+    if (deviceWardrobe) {
+      if (!window.LocalWardrobe) throw new ApiError("本机衣橱未加载，请刷新页面。", 0, "local_storage");
+      return window.LocalWardrobe.request(path, options);
+    }
     const controller = new AbortController();
     const timer = setTimeout(function () { controller.abort(); }, options.timeout || 30000);
     const headers = Object.assign({ Accept: "application/json" }, options.headers || {});
@@ -396,6 +401,9 @@
   }
 
   async function recommend(text, selectedIds, styleKey) {
+    if (deviceWardrobe) {
+      return { ...mockRecommend(text, selectedIds), provider: "local", is_mock: false };
+    }
     if (mode === "live") {
       const data = await request("/stylist/recommend", {
         method: "POST",
@@ -617,5 +625,6 @@
     makeId: makeId,
     info: function () { return { mode: mode, base: BASE, isFile: IS_FILE }; },
     getMode: function () { return mode; },
+    isDevice: function () { return deviceWardrobe; },
   };
 })();

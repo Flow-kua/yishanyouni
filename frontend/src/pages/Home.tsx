@@ -9,7 +9,7 @@ const islands = [
   { id: 'liukanshan', title: '刘看山的小窝', icon: 'mountain' },
   { id: 'nebula', title: '穿搭星云', icon: 'stars' },
   { id: 'memories', title: '穿搭记忆', icon: 'book' },
-  { id: 'community', title: '穿搭社区', icon: 'community' },
+  { id: 'community', title: '公开衣橱', icon: 'community' },
 ] as const;
 const destinations = [{ id: 'home', title: '世界地图', icon: 'stars' }, ...islands.filter(island => island.id !== 'liukanshan')] as const;
 

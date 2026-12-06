@@ -260,6 +260,16 @@ textarea{resize:vertical}
 .tryon-options{margin-top:8px;max-height:150px;overflow:auto}
 .tryon-panel label{display:flex;align-items:center;gap:6px;min-width:0;overflow-wrap:anywhere}
 .tryon-panel input:is([type=radio],[type=checkbox]){width:auto;flex:none;margin:0}
+.publish-action{display:grid;gap:10px;margin-block:16px;padding-block:12px;border-block:1px solid var(--line)}
+.publish-action .form-stack{margin:0}
+.publish-preview img{display:block;max-height:260px;max-width:100%;margin:auto;object-fit:contain}
+.public-wardrobe-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,160px),1fr));gap:14px}
+.public-wardrobe-card{margin:0;border-radius:14px;overflow:hidden;background:#fff}
+.public-wardrobe-card img{display:block;width:100%;aspect-ratio:1;object-fit:contain;background:#f5f2fa}
+.public-wardrobe-card figcaption{padding:10px;font-weight:650;overflow-wrap:anywhere}
+.public-wardrobe-card figcaption .badge{margin-inline-start:6px}
+.public-tryon{display:grid;gap:10px;padding:12px 0}
+.public-tryon h3{margin:0}
 .collage{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:center;padding:15px}
 .collage img{width:calc(50% - 5px);max-height:140px;object-fit:contain}
 .item-tags{display:flex;gap:8px;flex-wrap:wrap}
