@@ -22,6 +22,7 @@ export function App() {
   const [drafts, setDrafts] = useState<Draft[]>([]);
   const [selected, setSelectedState] = useState<string[]>(initialSelection);
   const [style, setStyle] = useState('');
+  const [gender, setGender] = useState<'male' | 'female'>('female');
   const [category, setCategory] = useState('全部');
   const [health, setHealth] = useState<Health | null>(null);
   const [loading, setLoading] = useState(true);
@@ -59,7 +60,7 @@ export function App() {
       sessionStorage.setItem('yishan-outfit-submit', JSON.stringify(submitKey.current));
       const saved = await api<Outfit>('/outfits', { ...json('POST', JSON.parse(payload)), headers: { 'Idempotency-Key': submitKey.current!.key } });
       setOutfit(saved); navigate('memories'); setToast('穿搭与空白故事已保存');
-      try { const task = await api<Outfit['tryon_task']>('/tryon/tasks', json('POST', { outfit_id: saved.id })); setOutfit(current => current?.id === saved.id ? { ...current, tryon_task: task } : current); }
+      try { const task = await api<Outfit['tryon_task']>('/tryon/tasks', json('POST', { outfit_id: saved.id, gender })); setOutfit(current => current?.id === saved.id ? { ...current, tryon_task: task } : current); }
       catch (e) { setToast(`套装已保存；${errorText(e)}。可在详情中重试模拟试衣。`); }
       setSelected([]); setStyle(''); submitKey.current = null; sessionStorage.removeItem('yishan-outfit-submit'); void refresh();
     } catch (e) { setError(errorText(e)); } finally { lock.current = false; setSaving(false); }
@@ -76,7 +77,7 @@ export function App() {
       {page === 'wardrobe' && <><div className="page-heading"><div><span className="eyebrow">我的衣橱</span><h1>熟悉的衣物，新的喜欢。</h1><p>这里收着你的日常，也藏着下一次搭配的灵感。</p></div><button className="primary" onClick={() => openUpload()}><Icon name="plus" size={18} />上传衣物</button></div><div className="section-line"><div className="filters">{['全部', ...categories].map(c => <button key={c} className={category === c ? 'active' : ''} onClick={() => setCategory(c)}>{c}</button>)}</div><span className="muted">共 {clothes.length} 件</span></div>
         {!!drafts.length && <div className="draft-list"><strong>待确认照片 · {drafts.length}</strong><p>上次上传的照片还在，确认属性就能加入衣橱。</p><div>{drafts.map((d, i) => <button key={d.image_ref} onClick={() => openUpload(d)} aria-label={`继续确认第 ${i + 1} 张照片`}><img src={d.image_url} alt="待确认衣物" /><span>继续确认</span></button>)}</div></div>}
         {filtered.length ? <div className="clothing-grid">{filtered.map(c => <article key={c.id} className="clothing-card"><button className="clothing-image" onClick={() => setClothing(c)} aria-label={`查看${c.name}`}><img src={c.image_url} alt={c.name} loading="lazy" /></button><div className="clothing-info"><h3>{c.name}</h3><p>{c.category} · {c.color}</p></div></article>)}<button className="add-clothing" onClick={() => openUpload()}><Icon name="plus" size={30} /><span>再添一件喜欢</span></button></div> : <div className="empty-state"><div className="feature-icon lavender"><Icon name="hanger" size={36} /></div><h2>{clothes.length ? '这个分类，等你来填满' : '让第一件衣物，住进这里'}</h2><p>上传照片、确认属性，开始整理自己的数字衣橱。</p><button className="primary" onClick={() => openUpload()}>上传衣物</button><small>支持 JPEG、PNG、WebP · 最大 {health?.max_upload_mb || 8} MB</small></div>}</>}
-      {page === 'nebula' && <Nebula clothes={clothes} selected={selected} setSelected={setSelected} onConfirm={() => void confirmOutfit()} busy={saving} onUpload={() => openUpload()} onDetail={setClothing} style={style} setStyle={setStyle} />}
+      {page === 'nebula' && <Nebula clothes={clothes} selected={selected} setSelected={setSelected} onConfirm={() => void confirmOutfit()} busy={saving} onUpload={() => openUpload()} onDetail={setClothing} style={style} setStyle={setStyle} gender={gender} setGender={setGender} />}
       {page === 'memories' && <><div className="page-heading"><div><span className="eyebrow">穿搭记忆</span><h1>把那一天，穿在回忆里。</h1><p>一套搭配，一张卡片，一段只属于你的故事。</p></div><button className="primary" onClick={() => navigate('nebula')}><Icon name="plus" size={18} />新建穿搭</button></div>{outfits.length ? <div className="memory-grid">{outfits.map(o => <button className="memory-card" key={o.id} onClick={() => openOutfit(o)}><div className="mini-collage">{o.items.slice(0, 3).map(c => <img key={c.clothing_id} src={c.image_url} alt={c.name} />)}<span className="badge">Mock 预览</span></div><span className="memory-date">{o.story?.date || new Date(o.created_at).toLocaleDateString('zh-CN')} · {o.items.length} 件衣物</span><h3>{o.story?.title || '等你命名的一天'}</h3><p>{o.story?.content.slice(0, 75) || (o.story ? '故事还是空白，随时回来写几句。' : '卡片已删除，套装仍保留，可重新创建。')}</p></button>)}</div> : <div className="empty-state"><Icon name="book" size={42} /><h2>故事还未开始，衣橱已在等你</h2><p>在星云里确认一次搭配，就会自动留下穿搭和空白故事。</p><button className="primary" onClick={() => navigate('nebula')}>开始第一套搭配</button></div>}</>}
       {page === 'community' && <div className="placeholder-page"><div className="placeholder-art community"><Icon name="community" size={90} /></div><span className="eyebrow">穿搭社区</span><h1>让喜欢，在这里相遇。</h1><p>穿搭社区建设中，发布、评论、点赞暂未开放。</p><button className="secondary" onClick={() => navigate('home')}>返回首页</button></div>}
       </>}
