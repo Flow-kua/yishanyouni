@@ -14,10 +14,11 @@ def execute(settings, adapter, tid, gender):
             task = owned(db, "tryon_tasks", tid)
             outfit = outfit_view(db, task["outfit_id"])
             image_paths = [settings.media_dir / owned(db, "media", c["image_ref"])["filename"] for c in outfit["items"]]
+            categories = [c["category"] for c in outfit["items"]]
             db.execute("UPDATE tryon_tasks SET status='processing', updated_at=? WHERE id=? AND owner_id=?", (now(), tid, OWNER))
         ref = uid()
         filename = f"{ref}.png"
-        adapter.render(image_paths, settings.media_dir / filename, gender=gender)
+        adapter.render(image_paths, settings.media_dir / filename, gender=gender, categories=categories)
         with connect(settings) as db:
             db.execute("INSERT INTO media (id,owner_id,filename,mime,created_at,claimed) VALUES (?,?,?,?,?,1)", (ref, OWNER, filename, "image/png", now()))
             db.execute("UPDATE tryon_tasks SET status='succeeded', result_ref=?, updated_at=? WHERE id=? AND owner_id=?", (ref, now(), tid, OWNER))
