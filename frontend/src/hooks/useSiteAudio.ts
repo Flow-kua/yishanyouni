@@ -100,10 +100,16 @@ export function useSiteAudio(introActive: boolean) {
 
   useEffect(() => {
     const onClick = () => {
-      const base = clickBaseRef.current;
-      if (!base) return;
-      const a = base.cloneNode() as HTMLAudioElement;
-      a.volume = CLICK_VOLUME;
+      const a = clickBaseRef.current;
+      if (!a) return;
+      // 复用同一个 <audio>：原来每次点击都 cloneNode 出一个新媒体元素并 play()，
+      // 导航本身就是 click，等于切页前后同步走一遍"建元素→解码器→音频输出"，
+      // 克隆体又不会 pause/释放，快速连点会堆出多个播放实例。
+      try {
+        a.currentTime = 0;
+      } catch {
+        /* 元数据未就绪时 currentTime 可能抛错，这一次不重置，直接播 */
+      }
       void a.play().catch(() => {});
     };
     document.addEventListener('click', onClick);
