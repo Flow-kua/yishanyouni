@@ -256,6 +256,7 @@ class StoryGenerationCreate(Input):
 
 class TryOnCreate(Input):
     outfit_id: Identifier
+    gender: Literal["male", "female"] = "female"
 
 
 class StylistInput(Input):

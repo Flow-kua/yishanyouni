@@ -26,7 +26,7 @@ class TryOnProvider(Protocol):
     provider: str
     is_mock: bool
 
-    def render(self, image_paths: list[Path], output_path: Path, reference_path: Path | None = None) -> None: ...
+    def render(self, image_paths: list[Path], output_path: Path, reference_path: Path | None = None, gender: str = "female") -> None: ...
 
 
 class StoryProvider(Protocol):
