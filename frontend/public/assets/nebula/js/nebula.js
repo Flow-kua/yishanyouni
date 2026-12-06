@@ -15,6 +15,8 @@
     open: false,
     core: null,
     selected: [],
+    // 每件核心单品各自记住上一次的节点选择，关闭再进入不会丢
+    selectedByCore: {},
     attr: "color_group",
     style: "星云漫游",
     history: [],
@@ -763,7 +765,9 @@
     if (!state.inited) init({});
     if (state.open) return;
     state.core = core;
-    state.selected = [];
+    // 没有携带搭配时，恢复这件单品上次的选择；有 preset 时仍按 preset 初始化
+    var remembered = !preset && state.selectedByCore[core.id];
+    state.selected = remembered ? remembered.slice() : [];
     if (preset && preset.selectedIds) {
       preset.selectedIds.forEach(function (id) {
         if (id !== core.id && state.selected.indexOf(id) < 0 && window.Wardrobe.byId[id]) state.selected.push(id);
@@ -798,6 +802,8 @@
   function close() {
     if (!state.open || state.applying) return;
     state.open = false;
+    // 关闭前把这次的选择记到当前核心名下
+    if (state.core) state.selectedByCore[state.core.id] = state.selected.slice();
     state.history = [];
     state.nodePress = null;
     state.panDrag = null;

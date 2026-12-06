@@ -22,6 +22,8 @@
     loading: true,
     failed: null,
     currentOutfit: null,
+    // 用户最后在"衣物档案"里确认的那件，作为进入星云时的核心单品
+    pendingCoreId: null,
     applying: false,
     tryonToken: 0,
     holdTimer: null,
@@ -522,6 +524,7 @@
       toast("error", "没有找到这件衣物", "它可能已经不在衣橱里了。");
       return;
     }
+    state.pendingCoreId = item.id;
     var token = ++state.detailToken;
     var p = item.palette || {};
     var body = $("#clothDetailBody");
@@ -999,12 +1002,23 @@
       window.scrollTo({ top: 0, behavior: "smooth" });
     });
     $("#navNebula").addEventListener("click", function () {
-      var core = (state.currentOutfit && window.Wardrobe.byId[state.currentOutfit.coreId]) ||
+      // 优先用"刚确认过的那件"，没有再回落到当前搭配 / 衣橱第一件
+      var picked = state.pendingCoreId
+        ? (window.Wardrobe.byId[state.pendingCoreId] || state.clothes.filter(function (c) { return c.id === state.pendingCoreId; })[0])
+        : null;
+      var core = picked ||
+        (state.currentOutfit && window.Wardrobe.byId[state.currentOutfit.coreId]) ||
         state.clothes[0] || window.Wardrobe.items[0];
       if (core) openNebula(core, state.currentOutfit ? {
         selectedIds: state.currentOutfit.items.map(function (i) { return i.id; }),
         style: state.currentOutfit.style,
       } : null);
+    });
+    $("#clothConfirm").addEventListener("click", function () {
+      var id = state.pendingCoreId;
+      var item = id && (window.Wardrobe.byId[id] || state.clothes.filter(function (c) { return c.id === id; })[0]);
+      closeModal("clothModal");
+      if (item) openNebula(item);
     });
     $("#apiPill").addEventListener("click", function () {
       var info = window.Api.info();
