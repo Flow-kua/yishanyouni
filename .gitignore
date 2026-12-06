@@ -18,8 +18,8 @@ venv/
 .env
 .env.*
 !.env.example
-data/
 *.sqlite*
+!data/yishan.sqlite3
 *.db
 *.db-*
 *.pem
