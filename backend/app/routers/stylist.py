@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Request
 
-from ..common import fail, ok, owned
+from ..common import clothing_view, fail, ok, owned
 from ..config import OWNER
 from ..db import connect, now, uid
 from ..schemas import Envelope, RecommendationOut, SessionOut, StylistInput
@@ -10,32 +10,33 @@ router = APIRouter(prefix="/api/stylist", tags=["穿搭助手"])
 
 def respond(body, request, mode):
     settings = request.app.state.settings
+    sid = body.session_id or uid()
+    rounds = body.context_rounds or settings.chat_rounds
     with connect(settings) as db:
         # 查询和校验只使用本地身份；不相信前端传入的衣橱或推荐 ID。
-        clothes = [dict(c) for c in db.execute("SELECT * FROM clothes WHERE owner_id=? AND deleted_at IS NULL ORDER BY created_at DESC", (OWNER,))]
+        clothes = [clothing_view(c) for c in db.execute("SELECT * FROM clothes WHERE owner_id=? AND deleted_at IS NULL ORDER BY created_at DESC", (OWNER,))]
         valid = {c["id"] for c in clothes}
         if not set(body.selected_ids).issubset(valid):
             fail(422, "INVALID_SELECTION", "选择中有失效衣物，请刷新衣橱后重试")
-        sid = body.session_id
-        if sid:
+        if body.session_id:
             owned(db, "stylist_sessions", sid)
-        else:
-            sid = uid()
-            db.execute("INSERT INTO stylist_sessions VALUES (?,?,?)", (sid, OWNER, now()))
-        rounds = body.context_rounds or settings.chat_rounds
         history = list(reversed([dict(r) for r in db.execute("SELECT role,content FROM chat_messages WHERE session_id=? ORDER BY id DESC LIMIT ?", (sid, rounds * 2))]))
-        try:
-            result = request.app.state.providers["stylist"].respond(clothes, body.selected_ids, body.text, history, mode)
-        except TimeoutError:
-            fail(504, "PROVIDER_TIMEOUT", "助手响应超时，请稍后重试")
-        except Exception:
-            fail(502, "PROVIDER_FAILED", "助手暂不可用，请稍后重试")
-        recommendations = result.get("clothing_ids", [])
-        if len(recommendations) != len(set(recommendations)) or not set(recommendations).issubset(valid):
-            fail(502, "INVALID_RECOMMENDATION", "助手返回了无效衣物，当前选择未改变")
+    try:
+        result = request.app.state.providers["stylist"].respond(clothes, body.selected_ids, body.text, history, mode)
+    except TimeoutError:
+        fail(504, "PROVIDER_TIMEOUT", "助手响应超时，请稍后重试")
+    except Exception:
+        fail(502, "PROVIDER_FAILED", "助手暂不可用，请稍后重试")
+    recommendations = result.get("clothing_ids", [])
+    if len(recommendations) != len(set(recommendations)) or not set(recommendations).issubset(valid):
+        fail(502, "INVALID_RECOMMENDATION", "助手返回了无效衣物，当前选择未改变")
+    # 星云会并行请求不同风格的建议，等模型返回后再持有 SQLite 写事务。
+    with connect(settings) as db:
+        if not body.session_id:
+            db.execute("INSERT INTO stylist_sessions VALUES (?,?,?)", (sid, OWNER, now()))
         for role, content in (("user", body.text), ("assistant", result["content"])):
             db.execute("INSERT INTO chat_messages (session_id,role,content,created_at) VALUES (?,?,?,?)", (sid, role, content, now()))
-        return ok({**result, "session_id": sid, "context_rounds": rounds})
+    return ok({**result, "session_id": sid, "context_rounds": rounds})
 
 
 @router.post("/recommend", response_model=Envelope[RecommendationOut])

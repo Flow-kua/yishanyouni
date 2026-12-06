@@ -1,4 +1,5 @@
 from fastapi.testclient import TestClient
+from PIL import Image
 import pytest
 
 from app.db import connect, initialize, now, uid
@@ -10,14 +11,17 @@ class FakeStory:
     provider = "fake-story"
     is_mock = True
 
-    def __init__(self, fail=False):
+    def __init__(self, fail=False, write_card=False):
         self.fail = fail
+        self.write_card = write_card
         self.calls = []
 
     def generate(self, outfit_summary, effect_images, prompt, card_image_path=None):
         self.calls.append((outfit_summary, effect_images, prompt, card_image_path))
         if self.fail:
             raise RuntimeError("provider secret should not be returned")
+        if self.write_card:
+            Image.new("RGB", (320, 180), "white").save(card_image_path, "PNG")
         return {"title": "一日穿搭记", "content": "今天的衣着让普通的一天有了轻盈的节奏。"}
 
 
@@ -42,7 +46,10 @@ def test_create_generation_polls_to_success_and_adopt_writes_story(client):
     assert result["status"] == "succeeded"
     assert result["title"] == "一日穿搭记"
     assert result["content"]
-    assert provider.calls[0][2:] == ("", None)
+    assert provider.calls[0][2] == ""
+    assert provider.calls[0][3] is not None
+    assert result["card_image_ref"] is None
+    assert result["card_image_url"] is None
 
     adopted = client.post(f"/api/stories/{sid}/adopt", json={"generation_id": generation["id"]})
     assert adopted.status_code == 200
@@ -113,6 +120,56 @@ def test_generation_failure_keeps_story_and_manual_edit_works(client):
     assert client.patch(f"/api/stories/{sid}", json=manual).status_code == 200
     assert client.get(f"/api/stories/{sid}").json()["data"]["content"] == manual["content"]
     assert provider.calls
+
+
+def test_story_generation_registers_written_card_image_and_media_endpoint_works(client, settings):
+    provider = story_provider(client, write_card=True)
+    saved_outfit = outfit(client, key="story-generation-card-image")
+    sid = saved_outfit["story"]["id"]
+    generation_id = client.post(f"/api/stories/{sid}/generations").json()["data"]["id"]
+
+    result = client.get(f"/api/story-generations/{generation_id}").json()["data"]
+
+    assert result["status"] == "succeeded"
+    assert result["card_image_ref"] == provider.calls[0][3].stem
+    assert result["card_image_url"] == f"/api/media/{result['card_image_ref']}"
+    media = client.get(result["card_image_url"])
+    assert media.status_code == 200
+    assert media.headers["content-type"] == "image/png"
+    with connect(settings) as db:
+        row = db.execute("SELECT filename, claimed FROM media WHERE id=?", (result["card_image_ref"],)).fetchone()
+    assert dict(row) == {"filename": f"{result['card_image_ref']}.png", "claimed": 1}
+
+
+def test_story_generation_without_card_image_keeps_ref_empty_and_registers_no_media(client, settings):
+    provider = story_provider(client)
+    saved_outfit = outfit(client, key="story-generation-no-card-image")
+    sid = saved_outfit["story"]["id"]
+    generation_id = client.post(f"/api/stories/{sid}/generations").json()["data"]["id"]
+
+    result = client.get(f"/api/story-generations/{generation_id}").json()["data"]
+
+    assert result["status"] == "succeeded"
+    assert result["card_image_ref"] is None
+    assert result["card_image_url"] is None
+    with connect(settings) as db:
+        media_count = db.execute("SELECT COUNT(*) FROM media WHERE id=?", (provider.calls[0][3].stem,)).fetchone()[0]
+    assert media_count == 0
+
+
+def test_story_generation_failure_leaves_no_card_media_residue(client, settings):
+    provider = story_provider(client, fail=True)
+    saved_outfit = outfit(client, key="story-generation-card-image-failure")
+    sid = saved_outfit["story"]["id"]
+    generation_id = client.post(f"/api/stories/{sid}/generations").json()["data"]["id"]
+
+    result = client.get(f"/api/story-generations/{generation_id}").json()["data"]
+
+    assert result["status"] == "failed"
+    assert result["card_image_ref"] is None
+    with connect(settings) as db:
+        media_count = db.execute("SELECT COUNT(*) FROM media WHERE id=?", (provider.calls[0][3].stem,)).fetchone()[0]
+    assert media_count == 0
 
 
 def test_generation_timeout_marks_failed_without_exception_details(client):

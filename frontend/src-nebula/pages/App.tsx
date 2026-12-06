@@ -8,7 +8,7 @@ export function App() {
       <section aria-label="星云搭配">
         <h2>穿搭星云</h2>
         <p>短按衣物查看属性，长按进入星云搭配；选好后可直接发起试衣。</p>
-        <a className="nebula-entry" href="/nebula/index.html">打开星云搭配</a>
+        <a className="nebula-entry" href="/assets/nebula/index.html">打开星云搭配</a>
       </section>
       <ProjectStatus />
     </main>

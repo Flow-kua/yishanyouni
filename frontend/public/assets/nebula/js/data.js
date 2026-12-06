@@ -386,8 +386,14 @@
     },
   ];
 
-  const byId = {};
-  RAW.forEach(function (item) { byId[item.id] = item; });
+  let items = [];
+
+  function setItems(nextItems) {
+    const byId = Object.create(null);
+    nextItems.forEach(function (item) { byId[item.id] = item; });
+    items = nextItems;
+    window.Wardrobe.byId = byId;
+  }
 
   function groupOf(item) {
     if (!item) return "其他";
@@ -411,15 +417,17 @@
     if (!core || !item || core.id === item.id) return false;
     if (key === "category") return item.category === core.category;
     if (key === "color_group") {
+      if (!core.color_group || !item.color_group) return false;
       var kin = COLOR_KIN[core.color_group] || [core.color_group];
       return kin.indexOf(item.color_group) >= 0;
     }
-    if (key === "material") return item.material === core.material;
-    if (key === "pattern") return item.pattern === core.pattern;
+    if (key === "material") return Boolean(core.material) && item.material === core.material;
+    if (key === "pattern") return Boolean(core.pattern) && item.pattern === core.pattern;
     if (key === "style") return overlap(core.style, item.style) > 0;
     if (key === "season") return overlap(core.season, item.season) > 0;
     if (key === "occasion") return overlap(core.occasion, item.occasion) > 0;
     if (key === "fit") {
+      if (!core.fit || !item.fit) return false;
       var fits = FIT_KIN[core.fit] || [core.fit];
       return fits.indexOf(item.fit) >= 0;
     }
@@ -445,14 +453,14 @@
     score += overlap(item.style, core.style) * 9;
     score += overlap(item.occasion, core.occasion) * 4;
     score += overlap(item.season, core.season) * 2;
-    if (item.color_group === core.color_group) score += 4;
+    if (core.color_group && item.color_group === core.color_group) score += 4;
     if (item.category !== core.category) score += 1.5;
     return score;
   }
 
   function recommendForAttr(core, key, limit) {
     limit = limit || 4;
-    return RAW
+    return items
       .filter(function (item) { return attrMatch(core, item, key); })
       .map(function (item) { return { item: item, score: scoreItem(core, item, key) }; })
       .sort(function (a, b) { return b.score - a.score; })
@@ -466,12 +474,12 @@
     score += overlap(item.style, core.style) * 5;
     score += overlap(item.season, core.season) * 2;
     if (scheme.categories.indexOf(item.category) >= 0) score += 6;
-    if (item.color_group === core.color_group) score += 5;
+    if (core.color_group && item.color_group === core.color_group) score += 5;
     if (["白", "灰", "黑", "棕"].indexOf(item.color_group) >= 0) score += 2;
     for (var i = 0; i < selected.length; i++) {
       score += overlap(item.style, selected[i].style) * 2;
       if (item.category !== selected[i].category) score += 2.5;
-      if (item.color_group === selected[i].color_group) score += 2;
+      if (item.color_group && item.color_group === selected[i].color_group) score += 2;
     }
     if (selected.some(function (s) { return s.id === item.id; })) score -= 500;
     return score;
@@ -480,7 +488,7 @@
   function buildSchemes(core, selected, count) {
     count = count || 3;
     var chosen = selected.filter(function (s) { return s.id !== core.id; });
-    var pool = RAW.filter(function (item) { return item.id !== core.id; });
+    var pool = items.filter(function (item) { return item.id !== core.id; });
     return SCHEMES.slice(0, count).map(function (scheme, index) {
       var usedCats = {};
       var picks = pool
@@ -509,13 +517,13 @@
   function relationText(core, item) {
     if (!item || item.id === core.id) return "核心单品";
     var bits = [];
-    if (item.color_group === core.color_group) bits.push("同色系");
-    else if ((COLOR_KIN[core.color_group] || []).indexOf(item.color_group) >= 0) bits.push("邻近色");
-    if (item.material === core.material) bits.push("同材质");
-    if (item.fit === core.fit) bits.push("同廓形");
+    if (core.color_group && item.color_group === core.color_group) bits.push("同色系");
+    else if (attrMatch(core, item, "color_group")) bits.push("邻近色");
+    if (attrMatch(core, item, "material")) bits.push("同材质");
+    if (core.fit && item.fit === core.fit) bits.push("同廓形");
     var seasonHits = (item.season || []).filter(function (s) { return (core.season || []).indexOf(s) >= 0; });
     if (seasonHits.length) bits.push(seasonHits.join("·") + "适季");
-    if (!bits.length) bits.push("风格呼应");
+    if (!bits.length) bits.push("可搭配单品");
     return bits.slice(0, 2).join(" · ");
   }
 
@@ -528,8 +536,8 @@
   }
 
   window.Wardrobe = {
-    items: RAW,
-    byId: byId,
+    demoItems: RAW,
+    setItems: setItems,
     attrs: ATTRS,
     schemes: SCHEMES,
     groupOf: groupOf,
@@ -540,4 +548,5 @@
     relationText: relationText,
     moodOf: moodOf,
   };
+  setItems([]);
 })();

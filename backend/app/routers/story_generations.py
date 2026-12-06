@@ -77,12 +77,18 @@ def execute(settings, adapter, generation_id, prompt=""):
             db.execute("UPDATE story_generations SET status='processing', updated_at=? WHERE id=? AND owner_id=?", (now(), generation_id, OWNER))
             outfit_summary, effect_images = _build_inputs(db, settings, generation["story_id"])
 
-        # TODO(D): pre-allocate a media ref here when card image generation lands.
-        result = adapter.generate(outfit_summary, effect_images, prompt, card_image_path=None)
+        ref = uid()
+        card_image_path = settings.media_dir / f"{ref}.png"
+        result = adapter.generate(outfit_summary, effect_images, prompt, card_image_path=card_image_path)
         title = result["title"]
         content = result["content"]
-        card_image_ref = result.get("card_image_ref")
+        card_image_ref = ref if card_image_path.exists() else None
         with connect(settings) as db:
+            if card_image_ref:
+                db.execute(
+                    "INSERT INTO media (id,owner_id,filename,mime,created_at,claimed) VALUES (?,?,?,?,?,1)",
+                    (ref, OWNER, card_image_path.name, "image/png", now()),
+                )
             db.execute(
                 "UPDATE story_generations SET status='succeeded', title=?, content=?, card_image_ref=?, error=NULL, updated_at=? WHERE id=? AND owner_id=?",
                 (title, content, card_image_ref, now(), generation_id, OWNER),

@@ -205,7 +205,8 @@
       return state.filter === "全部" || item.category === state.filter;
     });
     if (!list.length) {
-      grid.innerHTML = '<div class="cloth-empty" style="grid-column:1/-1;padding:56px 20px;text-align:center;color:#8d97b4;font-size:11px;letter-spacing:.6px">这个分类下还没有衣物。</div>';
+      grid.innerHTML = '<div class="cloth-empty" style="grid-column:1/-1;padding:56px 20px;text-align:center;color:#8d97b4;font-size:11px;letter-spacing:.6px">' +
+        (state.clothes.length ? '这个分类下还没有衣物。' : '衣橱里还没有衣物。<a href="/#wardrobe" target="_top">去衣橱上传</a>') + '</div>';
       return;
     }
     grid.innerHTML = list.map(cardHTML).join("");
@@ -226,12 +227,8 @@
     var local = $("#localClothes");
     if (retry) retry.addEventListener("click", loadClothes);
     if (local) local.addEventListener("click", function () {
-      state.clothes = window.Wardrobe.items.slice();
-      state.failed = null;
-      state.loading = false;
-      renderFilters();
-      renderClothes();
-      $("#statClothes").textContent = String(state.clothes.length);
+      window.Api.useDemo();
+      loadClothes();
       toast("info", "已切换到本地演示数据", "点按卡片仍可体验完整星云流程。");
     });
   }
@@ -239,13 +236,15 @@
   async function loadClothes() {
     state.loading = true;
     state.failed = null;
+    $("#navNebula").disabled = true;
     renderSkeletons(8);
     try {
       var list = await window.Api.listClothes();
-      if (!Array.isArray(list) || !list.length) throw new Error("衣橱里暂时没有衣物。");
       state.clothes = list;
+      window.Wardrobe.setItems(list);
       state.loading = false;
       $("#statClothes").textContent = String(list.length);
+      $("#navNebula").disabled = !list.length;
       renderFilters();
       renderClothes();
       updateApiPill();
@@ -271,8 +270,7 @@
   function beginHold(card, event) {
     if (event.button != null && event.button !== 0) return;
     if (state.holdCard) return;
-    var item = window.Wardrobe.byId[card.getAttribute("data-id")] ||
-      state.clothes.filter(function (c) { return c.id === card.getAttribute("data-id"); })[0];
+    var item = window.Wardrobe.byId[card.getAttribute("data-id")];
     if (!item) return;
 
     state.holdCard = card;
@@ -517,7 +515,7 @@
   }
 
   function openClothDetail(id) {
-    var item = state.clothes.filter(function (c) { return c.id === id; })[0] || window.Wardrobe.byId[id];
+    var item = window.Wardrobe.byId[id];
     if (!item) {
       toast("error", "没有找到这件衣物", "它可能已经不在衣橱里了。");
       return;
@@ -541,17 +539,17 @@
     loadClothDetail(item.id, token);
   }
 
-  async function applyDraft(draft, options) {
-    options = options || {};
+  async function applyDraft(draft) {
     if (state.applying) return false;
-    if (!draft || !draft.items || draft.items.length < 2) {
-      toast("error", "还差一件", "至少选择两件衣物（含核心单品）才能应用搭配。");
+    if (!draft || !draft.items || !draft.items.length) {
+      toast("error", "还没有选衣物", "请先选择一件衣物作为搭配起点。");
       return false;
     }
     state.applying = true;
     try {
       var ids = draft.items.map(function (i) { return i.id; });
-      var saved = await window.Api.saveOutfit(ids, draft.style, window.Api.makeId());
+      var saved = await window.Api.saveOutfit(ids, draft.style);
+      window.Nebula.forgetDraft(draft.core.id);
       var record = {
         id: (saved && saved.id) || "outfit-" + Date.now(),
         style: draft.style,
@@ -580,7 +578,7 @@
       toast("error", "搭配没有保存成功", fe.text, fe.retry ? [{
         label: "重试",
         onClick: function () {
-          applyDraft(draft, options).then(function (ok) {
+          applyDraft(draft).then(function (ok) {
             if (ok && window.Nebula) window.Nebula.close();
           });
         },
@@ -625,14 +623,27 @@
     }
     var items = aiItems(scheme.clothing_ids);
     var adopted = !!scheme.adopted;
-    var disabled = adopted || !items.length;
-    var label = adopted ? "已加入星云" : items.length ? "采纳到星云" : "没有新增单品";
+    var full = window.Nebula.remainingSlots() <= 0;
+    var disabled = adopted || full || !items.length;
+    var label = adopted ? "已加入星云" : full ? "已达衣物上限" : items.length ? "采纳到星云" : "没有新增单品";
     return '<div class="aif-card' + (adopted ? " is-adopted" : "") + '" data-ai-index="' + index + '">' +
       '<div class="aif-card-top"><b>' + esc(scheme.style || AI_DIRECTIONS[index].title) + "</b>" +
       '<span class="aif-state">' + (adopted ? "已采纳" : items.length + " 件") + "</span></div>" +
       "<p>" + esc(scheme.content || scheme.reason || "围绕当前搭配给出的方向。") + "</p>" +
+      aiSourcesHTML(scheme.sources) +
       aiThumbs(items, 3) +
       '<button class="aif-apply" type="button" data-ai-apply="' + index + '"' + (disabled ? " disabled" : "") + ">" + label + "</button></div>";
+  }
+
+  function aiSourcesHTML(sources) {
+    var links = (sources || []).map(function (source) {
+      try {
+        var url = new URL(source.url);
+        if (url.protocol !== "http:" && url.protocol !== "https:") return "";
+        return '<li><a href="' + esc(url.href) + '" target="_blank" rel="noopener noreferrer">' + esc(source.title || "查看来源") + '</a></li>';
+      } catch (e) { return ""; }
+    }).filter(Boolean);
+    return links.length ? '<ul class="aif-sources" aria-label="参考来源">' + links.join("") + '</ul>' : "";
   }
 
   function renderAIBody() {
@@ -687,6 +698,7 @@
             title: AI_DIRECTIONS[index].title,
             style: rec.style || AI_DIRECTIONS[index].title,
             content: rec.content || rec.reason || "",
+            sources: rec.sources,
             clothing_ids: (rec.clothing_ids || []).filter(function (id) {
               return window.Wardrobe.byId[id] && ids.indexOf(id) < 0;
             }),
@@ -745,7 +757,7 @@
   }
 
   /* ------------------------------------------------------------
-     故事卡片（POST /api/stories/generate）
+     故事卡片
      ------------------------------------------------------------ */
   function updateStoryCount() {
     var input = $("#storyHint");
@@ -759,14 +771,18 @@
 
   function openStoryInvite() {
     var outfit = state.currentOutfit;
-    if (!outfit || (outfit.story && outfit.story.id)) return;
+    if (!outfit) return;
+    var story = outfit.story;
+    if (story && (story.title || story.content || story.card_image_ref || story.card_image_url)) return;
     state.storyOutfitId = outfit.id;
     state.storyBusy = false;
     state.storyTryon = true;
     var core = window.Wardrobe.byId[outfit.coreId] || outfit.items[0];
     $("#storyInviteOutfit").textContent = "试衣已经完成。以「" + core.name + "」为核心的 " + outfit.items.length + " 件搭配，留下一句感想，或这次跳过。";
     $("#storyHint").value = "";
-    $("#storyWithImage").checked = true;
+    var imageOption = $("#storyWithImage");
+    imageOption.checked = true;
+    imageOption.closest("label").hidden = window.Api.getMode() === "live";
     var btn = $("#storyGenerate");
     btn.disabled = false;
     btn.textContent = "生成故事卡片";
@@ -994,13 +1010,9 @@
   }
 
   function bindShell() {
-    $("#brandHome").addEventListener("click", function (e) {
-      e.preventDefault();
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    });
     $("#navNebula").addEventListener("click", function () {
       var core = (state.currentOutfit && window.Wardrobe.byId[state.currentOutfit.coreId]) ||
-        state.clothes[0] || window.Wardrobe.items[0];
+        state.clothes[0];
       if (core) openNebula(core, state.currentOutfit ? {
         selectedIds: state.currentOutfit.items.map(function (i) { return i.id; }),
         style: state.currentOutfit.style,
@@ -1103,12 +1115,16 @@
       clearTimeout(bindShell._t);
       bindShell._t = setTimeout(paintAllStars, 260);
     });
+    window.addEventListener("pageshow", function (event) {
+      if (event.persisted) loadClothes();
+    });
   }
 
   /* ------------------------------------------------------------
      启动
      ------------------------------------------------------------ */
   async function boot() {
+    document.body.classList.toggle("is-embedded", window.parent !== window);
     paintAllStars();
     bindShell();
     updateApiPill();

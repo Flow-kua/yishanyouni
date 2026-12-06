@@ -257,6 +257,7 @@ textarea{resize:vertical}
 .item-tags small{font-size:.75rem}
 .outfit-detail h3{margin-top:25px;color:#8e759f;font-size:.875rem}
 .outfit-detail .form-stack{margin:0}
+.saved-story-card{display:block;width:100%;border-radius:12px;margin-bottom:18px}
 .placeholder-page{max-width:650px;text-align:center;margin:50px auto 80px;padding:20px}
 .placeholder-page h1{font-size:1.8rem;margin:14px 0}
 .placeholder-page>p{color:#b09dbc;font-size:.875rem}
