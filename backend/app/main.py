@@ -58,7 +58,14 @@ def create_app(settings: Settings | None = None):
     def health():
         with connect(settings) as db:
             db.execute("SELECT 1").fetchone()
-        return ok({"status": "ok", "mode": "local-single-user", "providers": {"recognition": settings.recognition_provider, "stylist": settings.stylist_provider, "tryon": settings.tryon_provider, "story": settings.story_provider}, "max_upload_mb": settings.max_upload_mb, "chat_rounds": settings.chat_rounds})
+        return ok({
+            "status": "ok",
+            "mode": "local-single-user",
+            "providers": {"recognition": settings.recognition_provider, "stylist": settings.stylist_provider, "tryon": settings.tryon_provider, "story": settings.story_provider},
+            "max_upload_mb": settings.max_upload_mb,
+            "chat_rounds": settings.chat_rounds,
+            "tryon_max_items": getattr(app.state.providers["tryon"], "max_items", None),
+        })
 
     @app.get("/api/media/{ref}", tags=["图片"])
     def media(ref: str):

@@ -1,13 +1,18 @@
 import { FormEvent, useEffect, useRef, useState } from 'react';
 import { api, errorText, json } from '../services/api';
-import { Outfit, Story, TryOnTask } from '../types';
+import { Outfit, Story } from '../types';
 import { Icon } from './Icon';
 import { Modal, Notice } from './Modal';
+import { TryOnPanel } from './TryOnPanel';
 
-const taskLabels = { pending: '等待生成', processing: '正在生成试衣效果', succeeded: '试衣效果已生成', failed: '试衣未完成' };
 type StoryGeneration = { id: string; status: 'pending' | 'processing' | 'succeeded' | 'failed'; error: string | null };
 
-export function OutfitDetail({ initial, onClose, onChanged }: { initial: Outfit; onClose: () => void; onChanged: () => void }) {
+export function OutfitDetail({ initial, maxTryonItems, onClose, onChanged }: {
+  initial: Outfit;
+  maxTryonItems: number | null | undefined;
+  onClose: () => void;
+  onChanged: () => void;
+}) {
   const [outfit, setOutfit] = useState(initial);
   const [title, setTitle] = useState(initial.story?.title || '');
   const [content, setContent] = useState(initial.story?.content || '');
@@ -17,25 +22,12 @@ export function OutfitDetail({ initial, onClose, onChanged }: { initial: Outfit;
   const generationId = useRef<string | null>(null);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
-  const task = outfit.tryon_task;
   const storyIsBlank = outfit.story && !outfit.story.title && !outfit.story.content && !outfit.story.card_image_ref;
 
-  // 套装先显示，随后父级才创建试衣任务；接住异步返回的任务，保留用户正在写的故事。
-  useEffect(() => {
-    if (initial.tryon_task) setOutfit(current => ({ ...current, tryon_task: initial.tryon_task }));
-  }, [initial.tryon_task?.id]);
-
   async function refresh() { try { setError(''); setOutfit(await api<Outfit>(`/outfits/${outfit.id}`)); } catch (e) { setError(errorText(e)); } }
-  useEffect(() => {
-    if (!task || !['pending', 'processing'].includes(task.status)) return;
-    let stopped = false;
-    const timer = window.setInterval(() => { void api<Outfit>(`/outfits/${outfit.id}`).then(o => { if (!stopped) setOutfit(o); }).catch(e => { if (!stopped) setError(errorText(e)); }); }, 1200);
-    return () => { stopped = true; window.clearInterval(timer); };
-  }, [outfit.id, task?.status]);
   useEffect(() => { void refresh(); }, []);
   useEffect(() => { generationId.current = null; }, [outfit.story?.id]);
 
-  async function tryon() { setBusy(true); setError(''); try { const result = await api<TryOnTask>('/tryon/tasks', json('POST', { outfit_id: outfit.id })); setOutfit(o => ({ ...o, tryon_task: result })); onChanged(); } catch (e) { setError(errorText(e)); } finally { setBusy(false); } }
   async function save(e: FormEvent) { e.preventDefault(); if (!outfit.story) return; setBusy(true); setError(''); try { const story = await api<Story>(`/stories/${outfit.story.id}`, json('PATCH', { title, content, date })); setOutfit(o => ({ ...o, story })); setNotice('故事已保存，可以放心关闭。'); onChanged(); } catch (e) { setError(errorText(e)); } finally { setBusy(false); } }
   async function createStory() { setBusy(true); setError(''); try { const story = await api<Story>('/stories', json('POST', { outfit_id: outfit.id })); setOutfit(o => ({ ...o, story })); setTitle(''); setContent(''); setDate(story.date); setNotice(''); onChanged(); } catch (e) { setError(errorText(e)); } finally { setBusy(false); } }
   async function generateStory() {
@@ -75,12 +67,8 @@ export function OutfitDetail({ initial, onClose, onChanged }: { initial: Outfit;
   const close = () => { const s = outfit.story; if (s && (s.title !== title || s.content !== content || s.date !== date) && !window.confirm('故事还没有保存，确定关闭？')) return; onClose(); };
   return <Modal title="每一次穿搭，都有一段故事" onClose={close} wide>
     {error && <Notice retry={() => void refresh()}>{error}</Notice>}
-    <div className="outfit-detail"><div><div className="outfit-preview">
-      {task?.result_url && task.status === 'succeeded' ? <img src={task.result_url} alt={task.is_mock ? '模拟衣物拼图' : '试衣效果'} /> : <div className="collage">{outfit.items.map(c => <img key={c.clothing_id} src={c.image_url} alt={c.name} />)}</div>}
-      {task?.is_mock && <span className="badge">模拟试衣</span>}
-    </div>
-      <p className="muted">{task ? taskLabels[task.status] : '还没有创建试衣任务'}</p>{task?.error && <p className="error-text">{task.error}</p>}
-      <button className="secondary" disabled={busy || task?.status === 'pending' || task?.status === 'processing'} onClick={() => void tryon()}><Icon name="refresh" size={16} />{task?.status === 'failed' ? '重试试衣' : task ? '重新生成试衣效果' : '发起试衣'}</button>
+    <div className="outfit-detail"><div>
+      <TryOnPanel outfit={outfit} maxItems={maxTryonItems} onChanged={onChanged} />
       <h3>这次穿了什么</h3><div className="item-tags">{outfit.items.map(c => <span key={c.clothing_id}>{c.name}{c.deleted_at && <small> · 已移出衣橱</small>}</span>)}</div>
     </div><div>
       {outfit.story?.card_image_ref && <img className="saved-story-card" src={`/api/media/${encodeURIComponent(outfit.story.card_image_ref)}`} alt="故事卡片图" />}

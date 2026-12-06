@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "衣衫有你 API",
-    "description": "本地单用户演示；衣物和故事真实保存；AI 服务均为 Mock。所有业务路径以 /api 开头。",
+    "description": "本地单用户演示，支持保存衣物和故事。AI 服务默认使用 Mock。所有业务路径以 /api 开头。",
     "version": "1.0.0"
   },
   "paths": {
@@ -5481,6 +5481,35 @@
             "type": "boolean",
             "title": "Is Mock"
           },
+          "gender": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "male",
+                  "female"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gender"
+          },
+          "clothing_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Clothing Ids"
+          },
           "result_ref": {
             "anyOf": [
               {
@@ -5554,6 +5583,23 @@
             ],
             "title": "Gender",
             "default": "female"
+          },
+          "clothing_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{32}$"
+                },
+                "type": "array",
+                "maxItems": 20,
+                "minItems": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Clothing Ids"
           }
         },
         "additionalProperties": false,

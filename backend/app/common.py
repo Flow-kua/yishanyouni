@@ -62,7 +62,12 @@ def clothing_view(row):
 def task_view(row):
     if row is None:
         return None
-    return {**dict(row), "is_mock": bool(row["is_mock"]), "result_url": media_url(row["result_ref"]) if row["result_ref"] else None}
+    return {
+        **dict(row),
+        "is_mock": bool(row["is_mock"]),
+        "result_url": media_url(row["result_ref"]) if row["result_ref"] else None,
+        "clothing_ids": json.loads(row["clothing_ids"]) if row["clothing_ids"] else None,
+    }
 
 
 def outfit_view(db, item_id):

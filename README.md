@@ -57,6 +57,7 @@ Recognition, recommendations, try-on, and story generation use Mock providers by
 | `YISHAN_TRYON_PROVIDER` | `mock` | 试衣 provider；必须在注册表中登记 / Try-on provider; must be registered. |
 | `YISHAN_STORY_PROVIDER` | `mock` | 故事生成 provider；必须在注册表中登记 / Story-generation provider; must be registered. |
 | `YISHAN_DATA_DIR` | `data/` | SQLite 与媒体目录 / SQLite and media directory. |
+| `YISHAN_SEED_DEMO_WARDROBE` | `1` | 每个数据库首次启动时导入演示衣橱。设为 `0` 可跳过。 |
 | `YISHAN_CHAT_ROUNDS` | `5` | 助手上下文轮数，范围 1–20 / Stylist context rounds, 1–20. |
 | `YISHAN_MAX_UPLOAD_MB` | `8` | 图片上传上限，范围 1–20 MB / Upload limit, 1–20 MB. |
 | `YISHAN_MOCK_RECOGNITION_FAIL` | `0` | 设为 `1` 模拟识别失败 / Set to `1` to simulate recognition failure. |
@@ -87,6 +88,8 @@ python -m uvicorn app.main:app --app-dir backend --host 127.0.0.1 --port 8000
 打开 <http://127.0.0.1:8000> 体验页面，接口文档位于 <http://127.0.0.1:8000/docs>。按 `Ctrl+C` 停止服务，后续重新激活环境并执行最后一条命令即可启动；修改前端后先重新构建。
 
 如已有同名 Conda 环境，先确认其用途，也可以另选环境名。数据默认保存在项目的 `data/` 中，首次启动自动初始化数据库。
+
+项目自带一套演示衣橱，共 10 件上衣和 10 条裤子。启动时会把样衣与已有属性导入当前数据库。已存在的相同照片会跳过，已有衣物、穿搭、故事和个人设置继续保留。这个过程无需 AI 密钥，后续重启也不会重新添加样衣。
 
 Windows/macOS 启动步骤尚未真机验证；`environment.lock.yml` 仅记录原 Linux 参考环境。
 

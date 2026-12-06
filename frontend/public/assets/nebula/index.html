@@ -111,10 +111,11 @@
           <div class="style-tags" id="previewStyleTags"></div>
         </div>
         <button class="btn btn-primary" id="tryonBtn" type="button" disabled>
-          <span class="btn-label">发起试衣</span>
+          <span class="btn-label">去试衣</span>
           <span class="btn-arrow">→</span>
         </button>
         <div class="preview-links" id="previewLinks" hidden>
+          <a class="text-btn" id="viewOutfitLink" target="_top" hidden>查看这套穿搭</a>
           <button class="text-btn" id="editOutfitBtn" type="button">重新编辑搭配</button>
           <i>·</i>
           <button class="text-btn is-danger" id="clearOutfitBtn" type="button">清空当前搭配</button>
@@ -136,7 +137,7 @@
   <canvas class="nebula-stars" id="nebulaStars" aria-hidden="true"></canvas>
 
   <header class="nebula-top">
-    <button class="nebula-back" id="nebulaBack" type="button" aria-label="返回衣橱">
+    <button class="nebula-back" id="nebulaBack" type="button" aria-label="重选核心" title="重选核心">
       <svg viewBox="0 0 24 24" fill="none"><path d="M14.5 5 8 12l6.5 7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
     </button>
     <div class="nebula-title">
@@ -146,6 +147,7 @@
     </div>
     <div class="nebula-top-right">
       <span class="nebula-pill" id="nebulaCount">已选 1 件</span>
+      <a class="nebula-pill nebula-wardrobe-link" href="/#wardrobe" target="_top">返回衣橱</a>
       <button class="round-btn" id="nebulaClose" type="button" aria-label="收起星云">
         <svg viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
       </button>
@@ -337,8 +339,7 @@
       <div class="help-section">
         <h3>接口与数据</h3>
         <p class="help-status" id="helpStatus"></p>
-        <p>已按 <code>Star</code> 契约对接：<code>GET /api/clothes</code>、<code>GET /api/clothes/{id}</code>（属性档案）、<code>POST /api/outfits</code>（幂等键）、<code>POST /api/stylist/recommend</code>、<code>POST /api/tryon/tasks</code> 与轮询，以及 <code>POST /api/stories</code>（建卡）与 <code>POST /api/stories/{sid}/generations</code>（试衣后生成，可选提示词）。后端不可达时自动使用本地演示数据。</p>
-        <p>指定后端：在地址后加 <code>?api=http://127.0.0.1:8000/api</code>。</p>
+        <p><a href="?mode=demo" target="_blank" rel="noopener">在新标签页打开离线演示</a></p>
       </div>
       <div class="help-section">
         <h3>异常演练</h3>

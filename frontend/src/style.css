@@ -143,6 +143,7 @@ a{color:var(--purple)}
 .memory-card{padding:0 0 22px;overflow:hidden;text-align:left;border:1px solid var(--line);border-radius:14px;background:#fff}
 .mini-collage{display:flex;align-items:center;justify-content:center;aspect-ratio:1.6;background:#f4f1f7;padding:20px;gap:8px;position:relative}
 .mini-collage>img{width:calc(33.33% - 5px);max-height:150px;object-fit:contain;border-radius:5px}
+.mini-collage.has-tryon-result img{width:100%;max-height:100%}
 .mini-collage .badge{position:absolute;bottom:9px;right:9px;font-size:.75rem}
 .memory-card h3{margin:15px 21px 6px;font-size:.95rem;overflow-wrap:anywhere}
 .memory-card p{margin:0 21px 12px;font-size:.8rem;color:#a094aa;overflow-wrap:anywhere}
@@ -250,6 +251,15 @@ textarea{resize:vertical}
 .outfit-preview{position:relative;min-height:230px;background:#f4f0fa;border-radius:12px;overflow:hidden;display:flex;align-items:center;justify-content:center;padding:10px}
 .outfit-preview>img{max-height:310px;object-fit:contain}
 .outfit-preview .badge{position:absolute;bottom:10px;left:10px;background:#fff;color:#a287bd}
+.tryon-panel{display:grid;gap:12px;margin-top:12px}
+.tryon-panel .form-stack{margin:0}
+.tryon-panel :is(p,fieldset){margin:0}
+.tryon-panel fieldset{min-width:0;border:1px solid var(--line);border-radius:12px;padding:12px}
+.tryon-panel legend{padding:0 6px;color:#55426b;font-weight:650}
+.tryon-models,.tryon-options{display:flex;flex-wrap:wrap;gap:8px 16px}
+.tryon-options{margin-top:8px;max-height:150px;overflow:auto}
+.tryon-panel label{display:flex;align-items:center;gap:6px;min-width:0;overflow-wrap:anywhere}
+.tryon-panel input:is([type=radio],[type=checkbox]){width:auto;flex:none;margin:0}
 .collage{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:center;padding:15px}
 .collage img{width:calc(50% - 5px);max-height:140px;object-fit:contain}
 .item-tags{display:flex;gap:8px;flex-wrap:wrap}
