@@ -1,5 +1,5 @@
 import { FormEvent, useEffect, useRef, useState } from 'react';
-import { api, errorText, json } from '../services/api';
+import { api, errorText, json, usesDeviceWardrobe } from '../services/api';
 import { categories, Category, Clothing, Draft, Attrs } from '../types';
 import { AttributeFields, attrsFrom } from './AttributeFields';
 import { Icon } from './Icon';
@@ -34,7 +34,7 @@ export function UploadModal({ initial, maxMB, onClose, onSaved }: { initial: Dra
       if (next || file) form.append('file', next || file!); else if (draft) form.append('image_ref', draft.image_ref);
       const result = await api<Draft>('/clothes/recognitions', { method: 'POST', body: form }, 45000);
       setDraft(result); setFile(null); setPreview('');
-      if (result.status === 'succeeded') {
+      if (result.status === 'succeeded' || result.provider === 'local') {
         setName(result.suggestions.name); setCategory(result.suggestions.category); setColor(result.suggestions.color); setAttrs(attrsFrom(result.suggestions));
       }
     } catch (e) { setError(errorText(e)); } finally { setPending(null); }
@@ -48,15 +48,15 @@ export function UploadModal({ initial, maxMB, onClose, onSaved }: { initial: Dra
   }
 
   return <Modal title="把喜欢的衣物，放进衣橱" onClose={onClose}>
-    <p className="muted">选择一张衣物照片，自动识别并填写衣物信息。</p>
+    <p className="muted">{usesDeviceWardrobe ? '选择照片并填写衣物信息，照片保存在此浏览器。' : '选择一张衣物照片，自动识别并填写衣物信息。'}</p>
     {error && <Notice>{error}</Notice>}
     <input ref={picker} type="file" accept="image/jpeg,image/png,image/webp" hidden style={{ display: 'none' }} onChange={e => { const f = e.target.files?.[0]; if (f) void recognize(f); e.target.value = ''; }} />
     <input ref={camera} type="file" accept="image/jpeg,image/png,image/webp" capture="environment" hidden style={{ display: 'none' }} onChange={e => { const f = e.target.files?.[0]; if (f) void recognize(f); e.target.value = ''; }} />
     {draft || preview ? <div className="upload-preview"><img src={draft?.image_url || preview} alt="待确认衣物预览" /></div> : <button disabled={busy} className="upload-zone" onClick={() => picker.current?.click()}><Icon name="upload" size={32} /><strong>选择一张衣物照片</strong><span>JPEG、PNG、WebP · 最大 {maxMB} MB</span></button>}
     <div className="upload-actions"><button className="secondary" disabled={busy} onClick={() => picker.current?.click()}>{draft || preview ? '更换照片' : '选择文件'}</button><button className="secondary" disabled={busy} onClick={() => camera.current?.click()}><Icon name="camera" size={18} />拍照上传</button></div>
-    {pending && <p className="loading" role="status">{pending === 'recognizing' ? '正在识别衣物并填写信息…' : '正在保存，请稍等…'}</p>}
-    {file && !busy && <button className="secondary" onClick={() => void recognize(file)}>重试上传</button>}
-    {draft && <><div className="mock-note"><span className="badge">{draft.is_mock ? '模拟识别' : draft.provider === 'qwen' ? '千问识别' : 'AI 识别'}</span><p>{draft.error || draft.suggestions.notice || '请核对识别建议，可手动修改。'}</p><button className="text-button" disabled={busy} onClick={() => void recognize()}>重试识别</button></div>
+    {pending && <p className="loading" role="status">{pending === 'recognizing' && !usesDeviceWardrobe ? '正在识别衣物并填写信息…' : '正在保存，请稍等…'}</p>}
+    {file && !busy && <button className="secondary" onClick={() => void recognize(file)}>{usesDeviceWardrobe ? '重试读取' : '重试上传'}</button>}
+    {draft && <>{draft.provider !== 'local' && <div className="mock-note"><span className="badge">{draft.is_mock ? '模拟识别' : draft.provider === 'qwen' ? '千问识别' : 'AI 识别'}</span><p>{draft.error || draft.suggestions.notice || '请核对识别建议，可手动修改。'}</p><button className="text-button" disabled={busy} onClick={() => void recognize()}>重试识别</button></div>}
       <form onSubmit={save} className="form-stack"><label>衣物名称<input required maxLength={100} value={name} onChange={e => setName(e.target.value)} placeholder="例如：周末的白色衬衫" /></label>
         <div className="form-row"><label>类别<select aria-label="类别" value={category} onChange={e => setCategory(e.target.value as Category)}>{categories.map(c => <option key={c}>{c}</option>)}</select></label><label>颜色<input required maxLength={100} value={color} onChange={e => setColor(e.target.value)} placeholder="例如：奶白" /></label></div>
         <AttributeFields value={attrs} onChange={p => setAttrs(a => ({ ...a, ...p }))} />

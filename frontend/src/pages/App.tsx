@@ -1,6 +1,6 @@
 import { AvatarPage } from '../features/avatar/AvatarPage';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { api, errorText } from '../services/api';
+import { api, errorText, usesDeviceWardrobe } from '../services/api';
 import { categories, Clothing, Draft, Health, Outfit, Page } from '../types';
 import { Icon } from '../components/Icon';
 import { Notice } from '../components/Modal';
@@ -9,7 +9,8 @@ import { ClothingDetail } from '../components/ClothingDetail';
 import { OutfitDetail } from '../components/OutfitDetail';
 import { TryOnDialog } from '../components/TryOnPanel';
 import { Home } from './Home';
-import { CommunityScene, InteriorScene } from './InteriorScene';
+import { InteriorScene } from './InteriorScene';
+import { PublicWardrobe } from './PublicWardrobe';
 import { Intro } from '../components/Intro';
 import { useSiteAudio } from '../hooks/useSiteAudio';
 
@@ -25,7 +26,7 @@ function currentRoute() {
 function MemoryPreview({ outfit }: { outfit: Outfit }) {
   const task = outfit.tryon_task;
   const result = task?.status === 'succeeded' ? task.result_url : null;
-  const label = result ? (task?.is_mock ? '模拟试衣' : '试衣效果') : '衣物预览';
+  const label = result ? (task?.provider === 'local' ? '本机搭配预览' : task?.is_mock ? '模拟试衣' : '试衣效果') : '衣物预览';
   return <div className={`mini-collage${result ? ' has-tryon-result' : ''}`}>
     {result ? <img src={result} alt={label} /> : outfit.items.slice(0, 3).map(item =>
       <img key={item.clothing_id} src={item.image_url} alt={item.name} />
@@ -125,6 +126,7 @@ export function App() {
 
   if (page === 'nebula') {
     const params = new URLSearchParams({ layout: 'full' });
+    if (!usesDeviceWardrobe) params.set('mode', 'server-demo');
     if (core) params.set('core', core);
     if (outfitId) params.set('outfit', outfitId);
     if (view === 'preview') params.set('view', view);
@@ -147,7 +149,7 @@ export function App() {
       {error && needsData && <Notice retry={() => void refresh()}>{error}</Notice>}
       {page === 'memories' && outfitId && linkedOutfitError && <Notice>{linkedOutfitError}</Notice>}
       {page === 'liukanshan' && <AvatarPage />}
-      {page === 'community' && <CommunityScene />}
+      {page === 'community' && <PublicWardrobe />}
       {needsData && (loading ? <div className="empty-state" role="status"><Icon name="hanger" size={36} /><h2>正在打开你的衣橱…</h2></div> : <>
       {page === 'wardrobe' && <><div className="page-heading"><div><span className="eyebrow">我的衣橱</span><h1>熟悉的衣物，新的喜欢。</h1><p>这里收着你的日常，也藏着下一次搭配的灵感。</p></div><button className="primary" onClick={() => openUpload()}><Icon name="plus" size={18} />上传衣物</button></div><div className="section-line"><div className="filters">{['全部', ...categories].map(c => <button key={c} className={category === c ? 'active' : ''} onClick={() => setCategory(c)}>{c}</button>)}</div><div className="is-view"><span>共 {filtered.length} 件</span><select aria-label="衣物排序" value={sortName ? "name" : "default"} onChange={e => setSortName(e.target.value === "name")}><option value="default">默认顺序</option><option value="name">按名称</option></select><button aria-pressed={listView} onClick={() => setListView(!listView)}>{listView ? "切换网格" : "切换列表"}</button></div></div>
         {!!drafts.length && <div className="draft-list"><strong>待确认照片 · {drafts.length}</strong><p>上次上传的照片还在，确认属性就能加入衣橱。</p><div>{drafts.map((d, i) => <button key={d.image_ref} onClick={() => openUpload(d)} aria-label={`继续确认第 ${i + 1} 张照片`}><img src={d.image_url} alt="待确认衣物" /><span>继续确认</span></button>)}</div></div>}

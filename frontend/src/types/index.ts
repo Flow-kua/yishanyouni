@@ -37,6 +37,7 @@ export interface Clothing extends Attrs {
   color: string;
   image_ref: string;
   image_url: string;
+  recognition_provider?: string;
   deleted_at?: string | null;
 }
 
@@ -67,3 +68,12 @@ export interface Outfit { id: string; created_at: string; style: string; items: 
 export interface Message { role: 'user' | 'assistant'; content: string }
 export interface Recommendation { content: string; clothing_ids: string[]; reason: string; style: string; session_id: string; is_mock: boolean; sources: { title: string; url: string }[] }
 export interface Health { status: string; max_upload_mb: number; chat_rounds: number; tryon_max_items: number | null }
+export interface PublicWardrobeEntry {
+  id: string;
+  kind: 'clothing' | 'outfit';
+  title: string;
+  image_url: string;
+  category: Category | null;
+  color: string | null;
+  is_tryon: boolean;
+}

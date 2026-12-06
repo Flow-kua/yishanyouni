@@ -2,7 +2,25 @@
 
 **下文“现有接口”描述当前参考代码，不代表这些路径、字段和技术实现必须原样继承。团队可从零重建；实施前先确认公共契约，更改时同步调用方和文档。**
 
-## 现有接口的说明范围
+## 公开衣橱
+
+私密衣物、穿搭、搭配预览和故事由浏览器保存。公开相关接口只接收用户确认的预览图及公开字段，并和旧版单用户的数据接口分开。
+
+- `GET /api/public/wardrobe` 返回已经公开的单件衣物和穿搭预览。演示衣物通过 `GET /api/public/wardrobe/samples` 读取。
+- `POST /api/public/wardrobe` 接收 multipart 字段 `kind`、`title`、`file` 和浏览器生成的 `publication_token`。公开单件衣物还需要 `category` 和 `color`。相同凭据的请求可以安全重试。
+- `DELETE /api/public/wardrobe/{id}` 通过 `X-Publication-Token` 验证发布者并撤回公开记录。凭据由发布时的浏览器保存。
+- `POST /api/public/wardrobe/{id}/tryon` 由发布者传入公开单品 ID 和模特性别，通过 `GET /api/public/wardrobe/{id}/tryon` 查看任务状态。需要配置 Aidge 与 OSS。成功后只更新这条公开穿搭的封面，本机预览仍保留。
+
+## 发布前试衣
+
+- `GET /api/device-tryon/capabilities` 返回真实试衣是否可用及衣物数量上限。
+- `POST /api/device-tryon/jobs` 接收多份 `files`、依次对应的 `categories` 和 `gender`，需要请求头 `X-Device-Tryon: 1`。只提交本次选中的衣物照片，返回任务 ID 与领取令牌。
+- `GET /api/device-tryon/jobs/{id}` 查询状态，`GET /api/device-tryon/jobs/{id}/image` 下载效果图。两个请求都需要 `X-Tryon-Token`。处理后结果在进程内存中保留五分钟，浏览器保存后可用同令牌 `DELETE /api/device-tryon/jobs/{id}` 提前释放。
+- 确认公开时再调用公开衣橱接口。公开真实试衣效果图时提交 `is_tryon=true`，公开列表会标记为真实试衣。
+
+## 旧版单用户接口的说明范围
+
+下面的后端衣橱及 AI 接口只在受信任的开发服务使用 `YISHAN_ENABLE_SERVER_DEMO=1` 时开放。自动导出的 OpenAPI 涵盖两种模式，运行中的 `/docs` 显示当前服务开放的接口。
 
 所有 JSON 响应统一为 `{"data": ..., "message": "..."}`。错误附 `error.code`，验证失败时有 `error.fields`；错误信息不返回内部堆栈。图片响应为图片本身。当前实现的精确字段、方法和状态码以 [自动导出的 OpenAPI](../contracts/openapi.json) 及运行中的 `/docs` 为准；故事生成已提供 Mock 异步接口，真实 provider 仍需另行接入。
 

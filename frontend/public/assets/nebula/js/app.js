@@ -423,7 +423,9 @@
     var labels = { pending: "查看试衣进度", processing: "查看试衣进度", succeeded: "查看试衣效果", failed: "重试试衣" };
     button.disabled = !state.currentOutfit;
     button.classList.remove("is-loading");
-    $(".btn-label", button).textContent = task ? labels[task.status] || "去试衣" : "去试衣";
+    $(".btn-label", button).textContent = window.Api.isDevice()
+      ? (task && task.status === "succeeded" ? "查看搭配预览" : "生成搭配预览")
+      : (task ? labels[task.status] || "去试衣" : "去试衣");
   }
 
   function renderPreview(outfit) {
@@ -473,7 +475,7 @@
       "</div>";
     }).join("") + "</div>";
     html += '<div class="preview-total"><span>本次搭配共 <b>' + items.length + "</b> 件</span><span>" +
-      (outfit.is_mock || window.Api.getMode() === "mock" ? "本地演示" : "已同步") + "</span></div>";
+      (window.Api.isDevice() ? "仅本机" : window.Api.getMode() === "mock" ? "本地演示" : "已同步") + "</span></div>";
 
     body.innerHTML = html;
     count.textContent = items.length + " 件";
@@ -650,7 +652,9 @@
       if (window.Api.getMode() === "mock") {
         toast("success", "演示搭配已生成", "这套搭配只保留在本次离线演示。");
       } else {
-        toast("success", "穿搭已保存", "可以继续试衣或查看这套穿搭。");
+        toast("success", "穿搭已保存", window.Api.isDevice()
+          ? "已存到此浏览器。可以先生成试衣效果，再决定是否公开。"
+          : "可以继续试衣或查看这套穿搭。");
       }
       setTimeout(function () {
         var panel = $("#previewPanel");
@@ -862,7 +866,8 @@
     state.storyBusy = false;
     state.storyTryon = true;
     var core = window.Wardrobe.byId[outfit.coreId] || outfit.items[0];
-    $("#storyInviteOutfit").textContent = "试衣已经完成。以「" + core.name + "」为核心的 " + outfit.items.length + " 件搭配，留下一句感想，或这次跳过。";
+    $("#storyInviteOutfit").textContent = "搭配预览已完成。" +
+      "以「" + core.name + "」为核心的 " + outfit.items.length + " 件搭配，留下一句感想，或这次跳过。";
     $("#storyHint").value = "";
     var imageOption = $("#storyWithImage");
     imageOption.checked = true;
@@ -1117,6 +1122,10 @@
       text.textContent = state.loading ? "连接中" : "连接失败";
       pill.classList.toggle("is-loading", state.loading);
       foot.textContent = state.loading ? "正在连接" : "连接失败";
+    } else if (window.Api.isDevice()) {
+      pill.classList.add("is-live");
+      text.textContent = "本机衣橱";
+      foot.textContent = "仅此浏览器";
     } else {
       pill.classList.add("is-live");
       text.textContent = "实时接口";
@@ -1126,7 +1135,7 @@
     if (status) {
       status.textContent = mode === "mock" ? "衣物和生成结果仅保留在本次演示。"
         : state.failed ? "衣橱接口连接失败，请在衣物列表重试。"
-        : state.loading ? "正在读取衣橱。" : "当前使用项目衣橱。";
+        : state.loading ? "正在读取衣橱。" : window.Api.isDevice() ? "当前穿搭只保存在此浏览器。" : "当前使用项目衣橱。";
     }
   }
 

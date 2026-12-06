@@ -1,9 +1,10 @@
 import { FormEvent, useEffect, useState } from 'react';
-import { api, errorText, json } from '../services/api';
+import { api, errorText, json, usesDeviceWardrobe } from '../services/api';
 import { categories, Category, Clothing, Outfit, Attrs } from '../types';
 import { AttributeFields, attrsFrom } from './AttributeFields';
 import { Icon } from './Icon';
 import { Modal, Notice } from './Modal';
+import { PublishAction } from './PublishAction';
 
 export function ClothingDetail({ clothing, onClose, onChanged, onOutfit, onStartNebula }: { clothing: Clothing; onClose: () => void; onChanged: () => void; onOutfit: (o: Outfit) => void; onStartNebula: (id: string) => void }) {
   const [name, setName] = useState(clothing.name);
@@ -28,6 +29,7 @@ export function ClothingDetail({ clothing, onClose, onChanged, onOutfit, onStart
     <form onSubmit={save} className="form-stack"><label>衣物名称<input required maxLength={100} value={name} onChange={e => setName(e.target.value)} /></label><div className="form-row"><label>类别<select aria-label="类别" value={category} onChange={e => setCategory(e.target.value as Category)}>{categories.map(c => <option key={c}>{c}</option>)}</select></label><label>颜色<input required maxLength={100} value={color} onChange={e => setColor(e.target.value)} /></label></div><AttributeFields value={attrs} onChange={p => setAttrs(a => ({ ...a, ...p }))} /><button className="primary" disabled={busy || !name.trim() || !color.trim()}>保存属性</button></form>
     <div className="section-line"><h3>它参与过的穿搭</h3><span>{related.length} 套</span></div>
     {!loaded ? <p className="muted">正在读取关联记录…</p> : related.length === 0 ? <p className="muted">还没有故事，从这件衣物开始一次新搭配吧。</p> : <div className="related-list">{related.map(o => <button key={o.id} className="related-card" onClick={() => onOutfit(o)}><span>{o.story?.title || '未命名的穿搭'}</span><small>{o.story?.content ? o.story.content.slice(0, 60) : '故事还没写，记忆已经留下。'}</small></button>)}</div>}
+    {usesDeviceWardrobe && <PublishAction kind="clothing" item={clothing} />}
     <button className="danger text-button" disabled={busy} onClick={() => void remove()}><Icon name="trash" size={16} />移出衣橱</button>
   </Modal>;
 }
