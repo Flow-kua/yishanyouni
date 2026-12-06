@@ -584,7 +584,7 @@
     interval = interval || 1200;
     const started = Date.now();
     let latest = null;
-    while (Date.now() - started < 60000) {
+    while (Date.now() - started < 180000) {
       latest = await getTryOn(taskId);
       if (onUpdate) onUpdate(latest);
       if (latest.status === "succeeded" || latest.status === "failed") return latest;
