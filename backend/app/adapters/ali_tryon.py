@@ -25,7 +25,7 @@ CATEGORY_TO_CLOTH_TYPE = {
     "裤子": "bottoms",
     "鞋": "shoes",
     "帽子": "hats",
-    "外套": "outwear",
+    "外套": "outerwear",
     "连衣裙": "dresses",
     "袜子": "socks",
 }
