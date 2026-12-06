@@ -32,16 +32,18 @@ class AliTryon:
     def __init__(self, settings):
         self.api_key = settings.tryon_api_key
         self.endpoint = (settings.tryon_endpoint or "https://aidge.cn-shanghai.aliyuncs.com").rstrip("/")
-        self.model_template_url = settings.tryon_model_template_url
+        self.model_template_female = settings.tryon_model_template_url_female
+        self.model_template_male = settings.tryon_model_template_url_male
         self.uploader = OSSUploader(settings)
 
-    def render(self, image_paths, output_path, reference_path=None):
-        if not self.model_template_url:
-            raise RuntimeError("未配置模特模板 URL（YISHAN_TRYON_MODEL_TEMPLATE_URL）")
+    def render(self, image_paths, output_path, reference_path=None, gender="female"):
+        template = self.model_template_male if gender == "male" else self.model_template_female
+        if not template:
+            raise RuntimeError("未配置模特模板 URL")
         paths = list(image_paths)[:6]  # 单次 ≤6 件
         cloth_urls = self._cloth_urls(paths)
         payload = {
-            "ModelImageUrl": self.model_template_url,
+            "ModelImageUrl": template,
             "ClothImageUrl": ",".join(cloth_urls),
             "Resolution": "1K",
             "TryonType": "multitryon" if len(paths) > 1 else "singletryon",
