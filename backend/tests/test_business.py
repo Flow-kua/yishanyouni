@@ -140,7 +140,16 @@ def test_aidge_reads_json_success(settings, monkeypatch):
 def test_aidge_rejects_oversized_tryon_without_removing_outfit(client, settings, monkeypatch):
     ids = [garment(client)["id"] for _ in range(7)]
     saved = outfit(client, ids, key="aidge-item-limit")
-    monkeypatch.setitem(client.app.state.providers, "tryon", AliTryon(settings))
+    mock = client.app.state.providers["tryon"]
+    adapter = AliTryon(settings)
+    received = []
+
+    def render(images, destination, *, gender, categories):
+        received.append((len(images), gender, categories))
+        return mock.render(images, destination, gender=gender, categories=categories)
+
+    monkeypatch.setattr(adapter, "render", render)
+    monkeypatch.setitem(client.app.state.providers, "tryon", adapter)
 
     response = client.post("/api/tryon/tasks", json={"outfit_id": saved["id"]})
 
@@ -149,6 +158,24 @@ def test_aidge_rejects_oversized_tryon_without_removing_outfit(client, settings,
     reloaded = client.get(f"/api/outfits/{saved['id']}").json()["data"]
     assert [item["clothing_id"] for item in reloaded["items"]] == ids
     assert reloaded["tryon_task"] is None
+    assert client.get("/api/health").json()["data"]["tryon_max_items"] == 6
+
+    foreign_id = garment(client)["id"]
+    invalid = client.post("/api/tryon/tasks", json={"outfit_id": saved["id"], "clothing_ids": [foreign_id]})
+    assert invalid.status_code == 422
+    assert invalid.json()["error"]["code"] == "INVALID_TRYON_SELECTION"
+
+    selected = ids[1:7]
+    valid = client.post("/api/tryon/tasks", json={
+        "outfit_id": saved["id"], "gender": "male", "clothing_ids": selected,
+    })
+    assert valid.status_code == 202
+    tid = valid.json()["data"]["id"]
+    task = client.get(f"/api/tryon/tasks/{tid}").json()["data"]
+    assert (task["status"], task["gender"], task["clothing_ids"]) == ("succeeded", "male", selected)
+    assert received[0][:2] == (6, "male")
+    final_outfit = client.get(f"/api/outfits/{saved['id']}").json()["data"]
+    assert [item["clothing_id"] for item in final_outfit["items"]] == ids
 
 
 def test_tryon_timeout_marks_failed_without_exception_details(client):
@@ -247,7 +274,10 @@ def test_restart_persistence_and_interrupted_task_recovery(client, settings):
     client.patch(f'/api/stories/{o["story"]["id"]}', json={"title": "重启记忆", "content": "依然存在", "date": "2026-12-02"})
     tid = uid()
     with connect(settings) as db:
-        db.execute("INSERT INTO tryon_tasks VALUES (?,?,?,?,?,?,?,?,?,?)", (tid, "local-demo", o["id"], "processing", "mock", 1, None, None, now(), now()))
+        db.execute(
+            "INSERT INTO tryon_tasks (id, owner_id, outfit_id, status, provider, is_mock, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?)",
+            (tid, "local-demo", o["id"], "processing", "mock", 1, now(), now()),
+        )
     with TestClient(create_app(settings)) as restarted:
         assert restarted.get("/api/clothes").json()["data"][0]["id"] == c["id"]
         assert restarted.get(c["image_url"]).status_code == 200

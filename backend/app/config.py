@@ -21,6 +21,7 @@ def setting(name, default):
 @dataclass
 class Settings:
     data_dir: Path = field(default_factory=lambda: Path(setting("YISHAN_DATA_DIR", str(ROOT / "data"))).resolve())
+    seed_demo_wardrobe: bool = field(default_factory=lambda: setting("YISHAN_SEED_DEMO_WARDROBE", "1") == "1")
     max_upload_mb: int = field(default_factory=lambda: int(setting("YISHAN_MAX_UPLOAD_MB", "8")))
     chat_rounds: int = field(default_factory=lambda: int(setting("YISHAN_CHAT_ROUNDS", "5")))
     qwen_api_key: str = field(default_factory=lambda: setting("YISHAN_QWEN_API_KEY", ""), repr=False)

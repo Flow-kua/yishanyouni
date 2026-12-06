@@ -1,0 +1,508 @@
+[
+  {
+    "photo": "top-01.jpg",
+    "recognition_status": "succeeded",
+    "recognition_provider": "glm",
+    "attributes": {
+      "name": "白色圆领T恤",
+      "category": "上衣",
+      "color": "白色",
+      "material": "棉",
+      "pattern": "纯色",
+      "style": [
+        "休闲"
+      ],
+      "season": [
+        "春",
+        "夏",
+        "秋",
+        "冬"
+      ],
+      "occasion": [
+        "日常",
+        "通勤",
+        "运动"
+      ],
+      "fit": "合身",
+      "color_group": "白"
+    }
+  },
+  {
+    "photo": "top-02.jpg",
+    "recognition_status": "succeeded",
+    "recognition_provider": "glm",
+    "attributes": {
+      "name": "灰色短袖Polo衫",
+      "category": "上衣",
+      "color": "灰色",
+      "material": "棉",
+      "pattern": "纯色",
+      "style": [
+        "休闲"
+      ],
+      "season": [
+        "春",
+        "夏",
+        "秋",
+        "冬"
+      ],
+      "occasion": [
+        "日常",
+        "通勤"
+      ],
+      "fit": "合身",
+      "color_group": "灰"
+    }
+  },
+  {
+    "photo": "top-03.jpg",
+    "recognition_status": "succeeded",
+    "recognition_provider": "glm",
+    "attributes": {
+      "name": "白色牛津纺衬衫",
+      "category": "上衣",
+      "color": "白色",
+      "material": "棉",
+      "pattern": "纯色",
+      "style": [
+        "通勤",
+        "极简"
+      ],
+      "season": [
+        "春",
+        "夏",
+        "秋",
+        "冬"
+      ],
+      "occasion": [
+        "日常",
+        "通勤",
+        "正式"
+      ],
+      "fit": "合身",
+      "color_group": "白"
+    }
+  },
+  {
+    "photo": "top-04.jpg",
+    "recognition_status": "succeeded",
+    "recognition_provider": "glm",
+    "attributes": {
+      "name": "炭灰法兰绒衬衫",
+      "category": "上衣",
+      "color": "炭灰",
+      "material": "棉",
+      "pattern": "纯色",
+      "style": [
+        "通勤",
+        "极简"
+      ],
+      "season": [
+        "春",
+        "秋",
+        "冬"
+      ],
+      "occasion": [
+        "日常",
+        "通勤"
+      ],
+      "fit": "合身",
+      "color_group": "灰"
+    }
+  },
+  {
+    "photo": "top-05.jpg",
+    "recognition_status": "failed",
+    "recognition_provider": "glm",
+    "attributes": {
+      "name": "中蓝牛仔衬衫",
+      "category": "上衣",
+      "color": "中蓝",
+      "material": "牛仔",
+      "pattern": "纯色",
+      "style": [
+        "休闲"
+      ],
+      "season": [
+        "春"
+      ],
+      "occasion": [
+        "日常"
+      ],
+      "fit": "修身",
+      "color_group": "蓝"
+    }
+  },
+  {
+    "photo": "top-06.jpg",
+    "recognition_status": "succeeded",
+    "recognition_provider": "glm",
+    "attributes": {
+      "name": "浅棕羊毛Polo衫",
+      "category": "上衣",
+      "color": "浅棕",
+      "material": "羊毛",
+      "pattern": "纯色",
+      "style": [
+        "休闲"
+      ],
+      "season": [
+        "秋",
+        "冬"
+      ],
+      "occasion": [
+        "日常",
+        "通勤"
+      ],
+      "fit": "合身",
+      "color_group": "棕"
+    }
+  },
+  {
+    "photo": "top-07.jpg",
+    "recognition_status": "succeeded",
+    "recognition_provider": "glm",
+    "attributes": {
+      "name": "灰色连帽卫衣",
+      "category": "上衣",
+      "color": "灰色",
+      "material": "棉",
+      "pattern": "纯色",
+      "style": [
+        "休闲"
+      ],
+      "season": [
+        "春",
+        "夏",
+        "秋",
+        "冬"
+      ],
+      "occasion": [
+        "日常",
+        "通勤",
+        "运动"
+      ],
+      "fit": "合身",
+      "color_group": "灰"
+    }
+  },
+  {
+    "photo": "top-08.jpg",
+    "recognition_status": "succeeded",
+    "recognition_provider": "glm",
+    "attributes": {
+      "name": "深棕半高领毛衣",
+      "category": "上衣",
+      "color": "深棕",
+      "material": "针织",
+      "pattern": "纯色",
+      "style": [
+        "休闲"
+      ],
+      "season": [
+        "秋",
+        "冬"
+      ],
+      "occasion": [
+        "日常"
+      ],
+      "fit": "宽松",
+      "color_group": "棕"
+    }
+  },
+  {
+    "photo": "top-09.jpg",
+    "recognition_status": "succeeded",
+    "recognition_provider": "glm",
+    "attributes": {
+      "name": "黑色低圆领上衣",
+      "category": "上衣",
+      "color": "黑色",
+      "material": "针织",
+      "pattern": "纯色",
+      "style": [
+        "休闲",
+        "极简"
+      ],
+      "season": [
+        "春",
+        "夏",
+        "秋",
+        "冬"
+      ],
+      "occasion": [
+        "日常",
+        "通勤",
+        "运动"
+      ],
+      "fit": "合身",
+      "color_group": "黑"
+    }
+  },
+  {
+    "photo": "top-10.jpg",
+    "recognition_status": "succeeded",
+    "recognition_provider": "glm",
+    "attributes": {
+      "name": "沙色羊毛开衫",
+      "category": "上衣",
+      "color": "沙色",
+      "material": "羊毛",
+      "pattern": "纯色",
+      "style": [
+        "休闲"
+      ],
+      "season": [
+        "秋",
+        "冬"
+      ],
+      "occasion": [
+        "日常"
+      ],
+      "fit": "合身",
+      "color_group": "棕"
+    }
+  },
+  {
+    "photo": "pants-01.jpg",
+    "recognition_status": "succeeded",
+    "recognition_provider": "glm",
+    "attributes": {
+      "name": "原色宽松牛仔裤",
+      "category": "裤子",
+      "color": "原色",
+      "material": "牛仔",
+      "pattern": "纯色",
+      "style": [
+        "休闲"
+      ],
+      "season": [],
+      "occasion": [
+        "日常",
+        "通勤"
+      ],
+      "fit": "直筒",
+      "color_group": "蓝"
+    }
+  },
+  {
+    "photo": "pants-02.jpg",
+    "recognition_status": "succeeded",
+    "recognition_provider": "glm",
+    "attributes": {
+      "name": "中蓝直筒牛仔裤",
+      "category": "裤子",
+      "color": "中蓝",
+      "material": "牛仔",
+      "pattern": "纯色",
+      "style": [
+        "休闲"
+      ],
+      "season": [],
+      "occasion": [],
+      "fit": "直筒",
+      "color_group": "蓝"
+    }
+  },
+  {
+    "photo": "pants-03.jpg",
+    "recognition_status": "succeeded",
+    "recognition_provider": "glm",
+    "attributes": {
+      "name": "藏蓝羊毛长裤",
+      "category": "裤子",
+      "color": "藏蓝",
+      "material": "羊毛",
+      "pattern": "纯色",
+      "style": [
+        "正式"
+      ],
+      "season": [
+        "秋",
+        "冬"
+      ],
+      "occasion": [
+        "通勤",
+        "正式"
+      ],
+      "fit": "直筒",
+      "color_group": "蓝"
+    }
+  },
+  {
+    "photo": "pants-04.jpg",
+    "recognition_status": "succeeded",
+    "recognition_provider": "glm",
+    "attributes": {
+      "name": "卡其绿休闲裤",
+      "category": "裤子",
+      "color": "卡其绿",
+      "material": "棉",
+      "pattern": "纯色",
+      "style": [
+        "休闲"
+      ],
+      "season": [
+        "春",
+        "夏",
+        "秋",
+        "冬"
+      ],
+      "occasion": [
+        "日常",
+        "通勤"
+      ],
+      "fit": "直筒",
+      "color_group": "绿"
+    }
+  },
+  {
+    "photo": "pants-05.jpg",
+    "recognition_status": "failed",
+    "recognition_provider": "glm",
+    "attributes": {
+      "name": "黑色斜纹休闲裤",
+      "category": "裤子",
+      "color": "黑色",
+      "material": "棉",
+      "pattern": "纯色",
+      "style": [
+        "休闲"
+      ],
+      "season": [
+        "春"
+      ],
+      "occasion": [
+        "日常"
+      ],
+      "fit": "修身",
+      "color_group": "黑"
+    }
+  },
+  {
+    "photo": "pants-06.jpg",
+    "recognition_status": "succeeded",
+    "recognition_provider": "glm",
+    "attributes": {
+      "name": "灰棕修身休闲裤",
+      "category": "裤子",
+      "color": "灰棕",
+      "material": "棉",
+      "pattern": "纯色",
+      "style": [
+        "休闲"
+      ],
+      "season": [
+        "春",
+        "夏",
+        "秋",
+        "冬"
+      ],
+      "occasion": [
+        "日常",
+        "通勤"
+      ],
+      "fit": "直筒",
+      "color_group": "棕"
+    }
+  },
+  {
+    "photo": "pants-07.jpg",
+    "recognition_status": "succeeded",
+    "recognition_provider": "glm",
+    "attributes": {
+      "name": "藏蓝运动长裤",
+      "category": "裤子",
+      "color": "藏蓝",
+      "material": "棉",
+      "pattern": "纯色",
+      "style": [
+        "休闲"
+      ],
+      "season": [
+        "春",
+        "夏",
+        "秋",
+        "冬"
+      ],
+      "occasion": [
+        "日常",
+        "通勤",
+        "运动"
+      ],
+      "fit": "宽松",
+      "color_group": "蓝"
+    }
+  },
+  {
+    "photo": "pants-08.jpg",
+    "recognition_status": "succeeded",
+    "recognition_provider": "glm",
+    "attributes": {
+      "name": "灰色直筒牛仔裤",
+      "category": "裤子",
+      "color": "灰色",
+      "material": "牛仔",
+      "pattern": "纯色",
+      "style": [
+        "休闲"
+      ],
+      "season": [],
+      "occasion": [],
+      "fit": "直筒",
+      "color_group": "灰"
+    }
+  },
+  {
+    "photo": "pants-09.jpg",
+    "recognition_status": "succeeded",
+    "recognition_provider": "glm",
+    "attributes": {
+      "name": "炭灰女款羊毛长裤",
+      "category": "裤子",
+      "color": "炭灰",
+      "material": "羊毛",
+      "pattern": "纯色",
+      "style": [
+        "正式"
+      ],
+      "season": [
+        "秋",
+        "冬"
+      ],
+      "occasion": [
+        "通勤",
+        "正式"
+      ],
+      "fit": "直筒",
+      "color_group": "灰"
+    }
+  },
+  {
+    "photo": "pants-10.jpg",
+    "recognition_status": "succeeded",
+    "recognition_provider": "glm",
+    "attributes": {
+      "name": "沙色亚麻长裤",
+      "category": "裤子",
+      "color": "沙色",
+      "material": "亚麻",
+      "pattern": "纯色",
+      "style": [
+        "休闲"
+      ],
+      "season": [
+        "春",
+        "夏",
+        "秋",
+        "冬"
+      ],
+      "occasion": [
+        "日常",
+        "通勤"
+      ],
+      "fit": "宽松",
+      "color_group": "棕"
+    }
+  }
+]

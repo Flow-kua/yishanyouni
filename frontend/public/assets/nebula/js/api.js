@@ -1,5 +1,5 @@
 /* 衣衫有你 · 接口层
- * 对接 D 后端的 star.md 契约；后端不可达时自动回退到本地 Mock，保证前端可离线演示。
+ * 业务页面始终使用实时接口，离线演示通过独立入口开启。
  * - GET  /api/clothes
  * - GET  /api/clothes/{id}                (10 属性详情，D 读取 A 识别结果)
  * - POST /api/outfits                     (Idempotency-Key)
@@ -19,7 +19,7 @@
   const IS_FILE = location.protocol === "file:";
   const MOCK_DELAY = 680;
 
-  let mode = "mock";
+  const mode = IS_FILE || params.get("mode") === "demo" ? "mock" : "live";
   let failNext = false;
   let sessionId = null;
   const mockStore = { outfits: {}, tasks: {}, idem: {}, stories: {} };
@@ -339,24 +339,11 @@
   }
 
   /* ------------------------------------------------------------- Public API */
-  async function probe() {
-    if (IS_FILE) { mode = "mock"; return mode; }
-    try {
-      const health = await request("/health", { timeout: 1400 });
-      if (health && health.status === "ok") {
-        mode = "live";
-        return mode;
-      }
-    } catch (e) { /* 后端未启动，走本地演示数据 */ }
-    mode = "mock";
-    return mode;
-  }
-
   async function listClothes(category) {
     if (mode === "live") {
       const data = await request("/clothes" + (category ? "?category=" + encodeURIComponent(category) : ""));
-      const list = Array.isArray(data) ? data : (data && data.items) || [];
-      return list.map(normalizeClothing).filter(Boolean);
+      if (!Array.isArray(data)) throw new ApiError("衣橱数据格式有误，请重试。", 502, "invalid_response");
+      return data.map(normalizeClothing).filter(Boolean);
     }
     await sleep(MOCK_DELAY);
     consumeFailure("衣物列表没有返回");
@@ -402,6 +389,10 @@
     await sleep(1000);
     consumeFailure("搭配没有保存成功");
     return mockSaveOutfit(clothingIds, style, makeId());
+  }
+
+  function getOutfit(id) {
+    return request("/outfits/" + encodeURIComponent(id));
   }
 
   async function recommend(text, selectedIds, styleKey) {
@@ -611,10 +602,9 @@
   }
 
   window.Api = {
-    probe: probe,
-    useDemo: function () { mode = "mock"; },
     listClothes: listClothes,
     getClothing: getClothing,
+    getOutfit: getOutfit,
     saveOutfit: saveOutfit,
     recommend: recommend,
     generateStory: generateStory,

@@ -45,6 +45,7 @@ cd backend && tmux new -s yishan 'python -m uvicorn app.main:app --host 0.0.0.0 
 | 变量 | 必填 | 说明 |
 |---|---|---|
 | `YISHAN_DATA_DIR` | 否 | 数据目录（SQLite+图片），默认项目 data/；Docker 已设为 /app/data |
+| `YISHAN_SEED_DEMO_WARDROBE` | 否 | 默认 `1`，启动时一次性导入 20 件演示衣物。设 `0` 跳过导入。 |
 | `YISHAN_RECOGNITION_PROVIDER` | 否 | `mock` / `glm`（真实识别需配下两行） |
 | `YISHAN_RECOGNITION_API_KEY` / `YISHAN_RECOGNITION_MODEL` | glm 时 | 智谱 GLM-4V 密钥与模型 |
 | `YISHAN_STYLIST_PROVIDER` | 否 | `mock` / `glm`（真实建议需配 key 与知乎 secret） |
