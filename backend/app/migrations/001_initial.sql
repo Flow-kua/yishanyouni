@@ -7,7 +7,7 @@ CREATE TABLE media (
 );
 CREATE TABLE clothes (
     id TEXT PRIMARY KEY, owner_id TEXT NOT NULL REFERENCES users(id),
-    name TEXT NOT NULL, category TEXT NOT NULL CHECK(category IN ('上衣','裤子','鞋','帽子','外套','配饰','其他')),
+    name TEXT NOT NULL, category TEXT NOT NULL CHECK(category IN ('上衣','下装','鞋','帽子','外套','配饰','袜子','连衣裙','其他')),
     color TEXT NOT NULL, image_ref TEXT NOT NULL REFERENCES media(id),
     recognition_status TEXT NOT NULL, recognition_provider TEXT NOT NULL,
     created_at TEXT NOT NULL, updated_at TEXT NOT NULL, deleted_at TEXT

@@ -13,7 +13,8 @@ from urllib import request
 API_URL = "https://open.bigmodel.cn/api/paas/v4/chat/completions"
 
 # 与 schemas.py 的枚举保持一致；这里做最终兜底校验。
-CATEGORIES = ["上衣", "裤子", "鞋", "帽子", "外套", "配饰", "手链", "项链", "腰带", "腿链", "脚链", "戒指", "其他"]
+CATEGORIES = ["上衣", "下装", "鞋", "帽子", "外套", "配饰", "袜子", "连衣裙", "其他"]
+SUBCATEGORIES = ["长裤", "短裤", "短裙", "长裙", "手链", "项链", "腰带", "腿链", "脚链", "戒指"]
 MATERIALS = ["棉", "牛仔", "羊毛", "丝绸", "皮革", "合成纤维", "针织", "亚麻", "麻", "羽绒", "金属", "珍珠", "水晶", "其他"]
 PATTERNS = ["纯色", "条纹", "格纹", "印花", "拼接", "波点", "字母", "Logo", "刺绣", "其他"]
 STYLES = ["休闲", "通勤", "运动", "街头", "正式", "复古", "甜美", "极简", "国风", "民族", "学院"]
@@ -26,7 +27,8 @@ PROMPT = """你是一名服装图像识别助手。请分析这张衣物照片�
 
 {
   "name": "简短名称，例如：白色衬衫",
-  "category": "上衣/裤子/鞋/帽子/外套/配饰/手链/项链/腰带/腿链/脚链/戒指/其他 之一",
+  "category": "上衣/下装/鞋/帽子/外套/配饰/袜子/连衣裙/其他 之一",
+  "sub_category": "长裤/短裤/短裙/长裙/手链/项链/腰带/腿链/脚链/戒指 之一（仅下装/配饰需要，其他类别填 null）",
   "color": "颜色自由描述",
   "color_group": "黑/白/灰/红/橙/黄/绿/蓝/紫/棕/粉/多色 之一",
   "material": "棉/牛仔/羊毛/丝绸/皮革/合成纤维/针织/亚麻/麻/羽绒/金属/珍珠/水晶/其他 之一",
@@ -107,6 +109,7 @@ class GlmRecognition:
         return {
             "name": (obj.get("name") or "待命名衣物")[:100],
             "category": _one(obj.get("category"), CATEGORIES) or "其他",
+            "sub_category": _one(obj.get("sub_category"), SUBCATEGORIES),
             "color": (obj.get("color") or "待填写")[:100],
             "color_group": _one(obj.get("color_group"), COLOR_GROUPS),
             "material": _one(obj.get("material"), MATERIALS),

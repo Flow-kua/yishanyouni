@@ -54,7 +54,7 @@ export function UploadModal({ initial, maxMB, onClose, onSaved }: { initial: Dra
     {draft && <><div className="mock-note"><span className="badge">{draft.is_mock ? '模拟识别' : 'AI 识别'}</span><p>{draft.error || draft.suggestions.notice || '请核对识别建议，可手动修改。'}</p><button className="text-button" disabled={busy} onClick={() => void recognize()}>重试识别</button></div>
       <form onSubmit={save} className="form-stack"><label>衣物名称<input required maxLength={100} value={name} onChange={e => setName(e.target.value)} placeholder="例如：周末的白色衬衫" /></label>
         <div className="form-row"><label>类别<select aria-label="类别" value={category} onChange={e => setCategory(e.target.value as Category)}>{categories.map(c => <option key={c}>{c}</option>)}</select></label><label>颜色<input required maxLength={100} value={color} onChange={e => setColor(e.target.value)} placeholder="例如：奶白" /></label></div>
-        <AttributeFields value={attrs} onChange={p => setAttrs(a => ({ ...a, ...p }))} />
+        <AttributeFields value={attrs} onChange={p => setAttrs(a => ({ ...a, ...p }))} category={category} />
         <button className="primary full" disabled={busy || !name.trim() || !color.trim()} type="submit"><Icon name="plus" size={18} />确认并加入衣橱</button></form></>}
     <p className="fine-print">照片保存在本机。未确认的上传可在衣橱「待确认照片」中继续编辑。</p>
   </Modal>;

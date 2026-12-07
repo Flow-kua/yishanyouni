@@ -57,7 +57,7 @@
     {
       id: "c3f6e1a4ad9f5c35d8027e14f6b3c923",
       name: "米杏阔腿长裤",
-      category: "裤子",
+      category: "下装",
       color: "米杏",
       color_group: "白",
       material: "棉",
@@ -73,7 +73,7 @@
     {
       id: "d4a7f2b5be0a6d46e9138f25a7c4d034",
       name: "烟粉丝缎半裙",
-      category: "其他",
+      category: "下装",
       color: "烟粉",
       color_group: "粉",
       material: "丝绸",
@@ -153,7 +153,7 @@
     {
       id: "c9f2e7a0a35fbc9bd4683e7af2b9c589",
       name: "薄荷吊带长裙",
-      category: "其他",
+      category: "连衣裙",
       color: "薄荷",
       color_group: "绿",
       material: "丝绸",
@@ -169,7 +169,7 @@
     {
       id: "d0a3f8b1b46acdace5794f8bf3c0d69a",
       name: "深蓝直筒牛仔裤",
-      category: "裤子",
+      category: "下装",
       color: "深蓝",
       color_group: "蓝",
       material: "牛仔",
@@ -233,7 +233,7 @@
     {
       id: "b4e7d2f5f80eabeda29b8d2f37a4bade",
       name: "暮蓝衬衫裙",
-      category: "其他",
+      category: "连衣裙",
       color: "暮蓝",
       color_group: "蓝",
       material: "棉",
@@ -256,7 +256,7 @@
     {
       key: "category",
       label: "品类",
-      sub: "上衣 · 裤装 · 鞋包",
+      sub: "上衣 · 下装 · 鞋包",
       angle: -90,
       tone: "#d9a06b",
       soft: "#fbeedc",
@@ -364,7 +364,7 @@
       title: "通勤极简",
       note: "利落线条 · 低饱和",
       styles: ["通勤", "极简", "正式"],
-      categories: ["外套", "裤子", "鞋", "配饰"],
+      categories: ["外套", "下装", "鞋", "配饰"],
       tone: "#7faed6",
       glyph: "✦",
     },
@@ -372,7 +372,7 @@
       title: "周末松弛",
       note: "柔软针织 · 轻松廓形",
       styles: ["休闲", "甜美", "复古"],
-      categories: ["上衣", "裤子", "鞋", "配饰"],
+      categories: ["上衣", "下装", "鞋", "配饰"],
       tone: "#d795b0",
       glyph: "❋",
     },
@@ -380,7 +380,7 @@
       title: "约会柔雾",
       note: "轻盈材质 · 同色呼应",
       styles: ["甜美", "极简", "复古"],
-      categories: ["其他", "鞋", "配饰"],
+      categories: ["连衣裙", "下装", "鞋", "配饰"],
       tone: "#a08bd0",
       glyph: "✧",
     },
@@ -399,10 +399,10 @@
     if (!item) return "其他";
     if (item.category === "鞋") return "鞋包";
     if (item.category === "配饰" || item.kind === "tote" || item.kind === "scarf") return "配饰";
-    if (item.kind === "trousers" || item.kind === "jeans" || item.kind === "skirt" || item.kind === "dress" || item.kind === "shirtdress") {
-      return "下装";
-    }
+    if (item.category === "连衣裙" || item.kind === "dress" || item.kind === "shirtdress") return "连衣裙";
+    if (item.kind === "trousers" || item.kind === "jeans" || item.kind === "skirt") return "下装";
     if (item.category === "外套") return "外套";
+    if (item.category === "袜子") return "袜子";
     return "上衣";
   }
 
@@ -449,12 +449,15 @@
 
   // 互补品类优先级：上装↔下装 最高，其次鞋/外套，再帽子/配饰
   var CATEGORY_PRIORITY = {
-    "上衣": { "裤子": 10, "鞋": 6, "外套": 5, "帽子": 3, "配饰": 2, "其他": 1 },
-    "裤子": { "上衣": 10, "鞋": 6, "外套": 5, "帽子": 3, "配饰": 2, "其他": 1 },
-    "外套": { "上衣": 6, "裤子": 6, "鞋": 5, "帽子": 3, "配饰": 2, "其他": 1 },
-    "鞋": { "上衣": 5, "裤子": 5, "外套": 4, "帽子": 3, "配饰": 2, "其他": 1 },
-    "帽子": { "上衣": 4, "裤子": 4, "外套": 4, "鞋": 3, "配饰": 2, "其他": 1 },
-    "配饰": { "上衣": 3, "裤子": 3, "外套": 3, "鞋": 3, "帽子": 2, "其他": 1 },
+    "上衣": { "下装": 10, "鞋": 6, "外套": 5, "帽子": 3, "配饰": 2, "袜子": 1, "连衣裙": 1, "其他": 1 },
+    "下装": { "上衣": 10, "鞋": 6, "外套": 5, "帽子": 3, "配饰": 2, "袜子": 3, "其他": 1 },
+    "连衣裙": { "鞋": 8, "外套": 6, "配饰": 4, "袜子": 3, "帽子": 2, "上衣": 2, "其他": 1 },
+    "外套": { "上衣": 6, "下装": 6, "连衣裙": 5, "鞋": 5, "帽子": 3, "配饰": 2, "袜子": 1, "其他": 1 },
+    "鞋": { "上衣": 5, "下装": 5, "连衣裙": 5, "外套": 4, "袜子": 4, "帽子": 3, "配饰": 2, "其他": 1 },
+    "帽子": { "上衣": 4, "下装": 4, "连衣裙": 4, "外套": 4, "鞋": 3, "配饰": 2, "袜子": 1, "其他": 1 },
+    "配饰": { "上衣": 3, "下装": 3, "连衣裙": 3, "外套": 3, "鞋": 3, "帽子": 2, "袜子": 1, "其他": 1 },
+    "袜子": { "鞋": 4, "下装": 3, "连衣裙": 3, "配饰": 2, "上衣": 1, "其他": 1 },
+    "其他": { "鞋": 3, "配饰": 2, "上衣": 1, "下装": 1, "其他": 1 },
   };
   function categoryPriority(core, item) {
     var map = CATEGORY_PRIORITY[core.category] || {};
