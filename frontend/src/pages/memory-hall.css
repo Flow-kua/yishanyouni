@@ -1,13 +1,22 @@
 /* ── 北极极光水彩记忆馆（穿搭记忆 2.0 · A 阶段）── */
 .inside-memories{--mh-ink:#2b3a6b}
 .inside-memories .is-stage{background:#9fb6e8 url('/assets/memory-hall/aurora-bg.png') center/cover no-repeat fixed}
-.inside-memories .is-heading,.inside-memories .is-landscape{display:none}
+.inside-memories .is-heading{display:none}
 .inside-memories .is-content{margin-left:0;background:transparent;border:0;box-shadow:none;padding:0;min-height:0;display:flex;flex-direction:column}
 /* 整页一屏：记忆馆占满视口剩余高度，收藏栏无需上滑即完整可见 */
 .inside-memories .is-stage{display:flex;flex-direction:column;min-height:0;height:calc(100svh - 64px);padding-bottom:0}
 .inside-memories .is-content{flex:1;min-height:0}
+/* 保留刘看山立绘，但只放在右上角一小块，绝不压住卡片 */
+.inside-memories .is-landscape{display:block;width:150px;height:150px;left:auto;right:clamp(14px,2.4vw,38px);top:8px;z-index:1;overflow:visible}
+.inside-memories .is-landscape .is-fragments,
+.inside-memories .is-landscape .ice-crystal{display:none}
+.inside-memories .av-current-guide{position:static;width:100%;max-width:150px;height:100%;margin:0;bottom:auto;left:auto;animation:guide-bob 3.8s ease-in-out infinite}
+/* 卡片区整体右上偏移，把视觉重心从中央空档挪到右上 */
+.inside-memories .mh-stage{justify-content:flex-end;align-items:flex-start;padding:0 3% 0 2%;margin-top:-28px}
+/* 再往上收一点：压缩标题区上边距，卡片贴近顶部 */
+.inside-memories .memory-hall .mh-title{padding-top:0;margin-top:-14px}
 
-.memory-hall{position:relative;display:flex;flex-direction:column;height:100%;color:var(--mh-ink)}
+.memory-hall{position:relative;display:flex;flex-direction:column;height:100%;padding-right:clamp(0px,2vw,26px);color:var(--mh-ink)}
 .memory-hall .mh-title{padding:4px 2px 0}
 .memory-hall .mh-title h1{margin:0;font-family:"ZCOOL KuaiLe",sans-serif;font-size:clamp(30px,4vw,52px);letter-spacing:6px;color:#3d4f8f;text-shadow:0 2px 0 #ffffffb0,0 8px 22px #2c3f7a40}
 .memory-hall .mh-title p{margin:8px 0 0;font-size:clamp(12.5px,1.05vw,15px);line-height:1.7;color:#44548a;text-shadow:0 1px 3px #ffffff8c}
