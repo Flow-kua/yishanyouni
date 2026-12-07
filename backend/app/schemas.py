@@ -13,6 +13,7 @@ Fit = Literal["修身", "合身", "宽松", "廓形", "直筒", "阔腿", "其�
 ColorGroup = Literal["黑", "白", "灰", "红", "橙", "黄", "绿", "蓝", "紫", "棕", "粉", "多色"]
 Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
 Identifier = Annotated[str, StringConstraints(pattern=r"^[a-f0-9]{32}$")]
+DateType = date  # 供字段名恰为 date 的模型使用，避免类体内 name shadow
 
 
 class Input(BaseModel):
@@ -106,6 +107,11 @@ class StoryOut(BaseModel):
     card_image_ref: str | None = None
     created_at: str
     updated_at: str
+    favorite: bool = False
+    mood: Literal[1, 2, 3] | None = None
+    character: Literal["niannian", "xiaoshan"] | None = None
+    status: Literal["generating", "ready", "failed"] = "ready"
+    image_url: str | None = None
 
 
 class StoryGenerationOut(BaseModel):
@@ -243,9 +249,12 @@ class StoryCreate(Input):
 
 
 class StoryPatch(Input):
-    title: str = Field(max_length=120)
-    content: str = Field(max_length=10000)
-    date: date
+    title: str | None = Field(default=None, max_length=120)
+    content: str | None = Field(default=None, max_length=10000)
+    date: DateType | None = None
+    favorite: bool | None = None
+    mood: Literal[1, 2, 3] | None = None
+    character: Literal["niannian", "xiaoshan"] | None = None
 
 
 class StoryAdoptIn(Input):

@@ -51,7 +51,7 @@ export interface Draft {
   error: string | null;
 }
 
-export interface Story { id: string; outfit_id: string; title: string; content: string; date: string; card_image_ref?: string | null; created_at: string; }
+export interface Story { id: string; outfit_id: string; title: string; content: string; date: string; card_image_ref?: string | null; created_at: string; updated_at?: string; favorite?: boolean; mood?: 1 | 2 | 3 | null; character?: 'niannian' | 'xiaoshan' | null; status?: 'generating' | 'ready' | 'failed'; image_url?: string | null; }
 export type TryOnGender = 'female' | 'male';
 export interface TryOnTask {
   id: string;

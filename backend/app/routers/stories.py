@@ -38,7 +38,16 @@ def detail(sid: str, request: Request):
 def update(sid: str, body: StoryPatch, request: Request):
     with connect(request.app.state.settings) as db:
         owned(db, "stories", sid)
-        db.execute("UPDATE stories SET title=?, content=?, date=?, updated_at=? WHERE id=? AND owner_id=?", (body.title, body.content, body.date.isoformat(), now(), sid, OWNER))
+        fields = body.model_dump(exclude_unset=True)
+        if not fields:
+            return ok(owned(db, "stories", sid), "没有需要保存的修改")
+        if "date" in fields and fields["date"] is not None:
+            fields["date"] = fields["date"].isoformat()
+        if "favorite" in fields and fields["favorite"] is not None:
+            fields["favorite"] = int(bool(fields["favorite"]))
+        assignments = ", ".join(f"{key}=?" for key in fields)
+        db.execute(f"UPDATE stories SET {assignments}, updated_at=? WHERE id=? AND owner_id=?",
+                   (*fields.values(), now(), sid, OWNER))
         return ok(owned(db, "stories", sid), "故事已保存")
 
 
