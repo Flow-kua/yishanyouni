@@ -59,6 +59,8 @@ export function App() {
   const [linkedOutfitError, setLinkedOutfitError] = useState('');
   const nebulaFrame = useRef<HTMLIFrameElement>(null);
   const [nebulaTryon, setNebulaTryon] = useState<string | null>(null);
+  // 「写穿搭故事」直达：带着 outfit id 跳到记忆页，由 MemoryHall 自动开工
+  const [generateFor, setGenerateFor] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
     setError('');
@@ -136,7 +138,15 @@ export function App() {
       {nebulaTryon && <TryOnDialog key={nebulaTryon} id={nebulaTryon} maxItems={health?.tryon_max_items}
         onChanged={() => { syncNebulaTryon(); void refresh(); }}
         onClose={() => { syncNebulaTryon(); setNebulaTryon(null); }}
-        onStory={() => { syncNebulaTryon('yishan:write-story'); setNebulaTryon(null); }}
+        onStory={() => {
+          // 关掉试衣弹窗，直接进记忆馆并让这张卡片开始生成
+          const target = nebulaTryon;
+          syncNebulaTryon('yishan:write-story');
+          setNebulaTryon(null);
+          if (!target) return;
+          setGenerateFor(target);
+          navigate('memories', target);
+        }}
       />}
     </>;
   }
@@ -155,7 +165,7 @@ export function App() {
       {page === 'wardrobe' && <><div className="page-heading"><div><span className="eyebrow">我的衣橱</span><h1>熟悉的衣物，新的喜欢。</h1><p>这里收着你的日常，也藏着下一次搭配的灵感。</p></div><button className="primary" onClick={() => openUpload()}><Icon name="plus" size={18} />上传衣物</button></div><div className="section-line"><div className="filters">{['全部', ...categories].map(c => <button key={c} className={category === c ? 'active' : ''} onClick={() => setCategory(c)}>{c}</button>)}</div><div className="is-view"><span>共 {filtered.length} 件</span><select aria-label="衣物排序" value={sortName ? "name" : "default"} onChange={e => setSortName(e.target.value === "name")}><option value="default">默认顺序</option><option value="name">按名称</option></select><button aria-pressed={listView} onClick={() => setListView(!listView)}>{listView ? "切换网格" : "切换列表"}</button></div></div>
         {!!drafts.length && <div className="draft-list"><strong>待确认照片 · {drafts.length}</strong><p>上次上传的照片还在，确认属性就能加入衣橱。</p><div>{drafts.map((d, i) => <button key={d.image_ref} onClick={() => openUpload(d)} aria-label={`继续确认第 ${i + 1} 张照片`}><img src={d.image_url} alt="待确认衣物" /><span>继续确认</span></button>)}</div></div>}
         {filtered.length ? <div className={listView ? "clothing-grid is-list" : "clothing-grid"}>{filtered.map(c => <article key={c.id} className="clothing-card"><button className="clothing-image" onClick={() => setClothing(c)} aria-label={`查看${c.name}`}><img src={c.image_url} alt={c.name} loading="lazy" decoding="async" /></button><div className="clothing-info"><h3>{c.name}</h3><p>{c.category} · {c.color}</p></div></article>)}<button className="add-clothing" onClick={() => openUpload()}><Icon name="plus" size={30} /><span>再添一件喜欢</span></button></div> : <div className="empty-state"><div className="feature-icon lavender"><Icon name="hanger" size={36} /></div><h2>{clothes.length ? '这个分类，等你来填满' : '让第一件衣物，住进这里'}</h2><p>上传照片、确认属性，开始整理自己的数字衣橱。</p><small>支持 JPEG、PNG、WebP · 最大 {health?.max_upload_mb || 8} MB</small></div>}</>}
-      {page === 'memories' && <MemoryHall outfits={outfits} navigate={navigate} onChanged={() => void refresh()} onOpenDetail={openOutfit} />}
+      {page === 'memories' && <MemoryHall outfits={outfits} generateFor={generateFor} navigate={navigate} onChanged={() => void refresh()} onOpenDetail={openOutfit} onConsumeGenerate={() => setGenerateFor(null)} />}
       </>)}
     </InteriorScene>}
     {toast && <div className="toast" role="status"><Icon name="check" size={18} />{toast}</div>}

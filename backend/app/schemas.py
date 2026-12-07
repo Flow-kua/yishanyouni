@@ -261,6 +261,14 @@ class StoryAdoptIn(Input):
     generation_id: Identifier
 
 
+class CardImageOut(BaseModel):
+    story_id: str
+    status: Literal["generating", "ready", "failed"]
+    character: Literal["niannian", "xiaoshan"] | None = None
+    image_ref: str | None = None
+    image_url: str | None = None
+
+
 class StoryGenerationCreate(Input):
     prompt: Annotated[str, StringConstraints(strip_whitespace=True, max_length=2000)] | None = None
 

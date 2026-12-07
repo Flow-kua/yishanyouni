@@ -7,11 +7,11 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException
 
-from .adapters import providers
+from .adapters import providers, story_image_adapter
 from .common import fail, ok, owned
 from .config import ROOT, Settings
 from .db import connect, initialize
-from .routers import avatar, clothes, device_tryon, outfits, public_tryon, public_wardrobe, stories, story_generations, stylist, tryon
+from .routers import avatar, card_images, clothes, device_tryon, outfits, public_tryon, public_wardrobe, stories, story_generations, stylist, tryon
 from .schemas import Envelope, ErrorEnvelope
 
 
@@ -28,6 +28,8 @@ def create_app(settings: Settings | None = None):
                   description="本地单用户演示，支持保存衣物和故事。AI 服务默认使用 Mock。所有业务路径以 /api 开头。")
     app.state.settings = settings
     app.state.providers = providers(settings)
+    # 记忆卡插画生成器：总开关关闭时为 None，接口会明确报错而不是静默降级到付费模型
+    app.state.story_image = story_image_adapter(settings)
     app.state.device_tryon_jobs = device_tryon.DeviceTryOnJobs()
 
     @app.exception_handler(HTTPException)
@@ -81,7 +83,7 @@ def create_app(settings: Settings | None = None):
     app.include_router(device_tryon.router, default_response_class=JSONResponse)
     if settings.enable_server_demo:
         app.add_api_route("/api/media/{ref}", media, methods=["GET"], tags=["图片"])
-        for router in (avatar.router, clothes.router, outfits.router, stories.router, story_generations.router, stylist.router, tryon.router):
+        for router in (avatar.router, clothes.router, outfits.router, stories.router, story_generations.router, card_images.router, stylist.router, tryon.router):
             app.include_router(router, default_response_class=JSONResponse)
 
     # 构建后的 React 由后端同源提供；开发模式由 Vite 代理 /api。

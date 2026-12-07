@@ -18,6 +18,14 @@ const FILTERS = ['全部', '日常', '特别时刻', '季节记忆'] as const;
 type Filter = typeof FILTERS[number];
 type Stage = 'zoom' | 'flip' | 'spread';
 
+// 直达生成的状态机：idle → pending（骨架卡呼吸）→ ready；失败停在 failed 由用户决定重试或改用拼贴卡
+type GenState = 'idle' | 'pending' | 'failed';
+const GEN_POLL_MS = 2500;
+const GEN_TIMEOUT_MS = 90000;
+
+interface CardImageResult { story_id: string; status: string; character: string; image_ref: string; image_url: string | null }
+const BUDGET_WORDS = ['额度', 'BUDGET'];
+
 function cardDate(value: string) {
   const date = new Date(`${value}T12:00:00`);
   if (Number.isNaN(date.getTime())) return { big: '-- / --', sub: 'MEMORY' };
@@ -34,9 +42,31 @@ function shortDate(value: string) {
   return `${Number(m)}月${Number(d)}日`;
 }
 
-// A 阶段：卡面插画 = story.image_url（B 阶段真图）；否则按索引映射现成样卡做演示缓存。
-function frontImage(outfit: Outfit, index: number) {
+// 中央插画来源优先级：story.image_url（B 阶段 AI 真图）→ 预生成样卡（裁中央插画区）。
+// A 阶段演示一律用已生成的样卡图，不再直接铺试衣平铺图。
+function illoSource(outfit: Outfit, index: number) {
   return outfit.story?.image_url || SAMPLE_CARDS[index % SAMPLE_CARDS.length];
+}
+
+function CardFace({ outfit, index }: { outfit: Outfit; index: number }) {
+  const story = outfit.story;
+  const d = cardDate(story?.date || outfit.created_at.slice(0, 10));
+  const illo = illoSource(outfit, index);
+  const generated = !story?.image_url; // 样卡需裁取中央插画区
+  const mood = story?.mood ?? 2;
+  return <div className="mh-card-face">
+    <span className="mh-brand">衣山有你 · 穿搭记忆</span>
+    <span className="mh-weather" aria-hidden="true">❄</span>
+    <div className="mh-date"><strong>{d.big}</strong><span>{d.sub}</span></div>
+    <span className="mh-vertical">穿搭记忆</span>
+    <div className={`mh-illo${illo ? '' : ' is-empty'}${generated ? ' is-crop' : ''}`} style={illo ? { backgroundImage: `url(${illo})` } : undefined}>
+      {!illo && <span>✦</span>}
+    </div>
+    <div className="mh-foot">
+      <span className="mh-today">今日穿搭<i>☕</i><i>📖</i><i>❉</i></span>
+      <span className="mh-hearts" aria-label={`心情 ${mood} / 3`}>{[1, 2, 3].map(n => <b key={n} className={n <= mood ? 'is-on' : ''}>♥</b>)}</span>
+    </div>
+  </div>;
 }
 
 // A 阶段轻量归类（C 阶段换后端自动归类）：冬夏衣物→季节记忆；心情满格→特别时刻；其余日常。
@@ -47,11 +77,13 @@ function autoCategory(outfit: Outfit): Exclude<Filter, '全部'> {
   return '日常';
 }
 
-export function MemoryHall({ outfits, navigate, onChanged, onOpenDetail }: {
+export function MemoryHall({ outfits, generateFor, navigate, onChanged, onOpenDetail, onConsumeGenerate }: {
   outfits: Outfit[];
+  generateFor?: string | null;
   navigate: (p: Page) => void;
   onChanged: () => void;
   onOpenDetail: (o: Outfit) => void;
+  onConsumeGenerate?: () => void;
 }) {
   const [filter, setFilter] = useState<Filter>('全部');
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -61,7 +93,68 @@ export function MemoryHall({ outfits, navigate, onChanged, onOpenDetail }: {
   const [draft, setDraft] = useState({ title: '', content: '', mood: 2 as 1 | 2 | 3 });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [gen, setGen] = useState<GenState>('idle');
+  const [genTarget, setGenTarget] = useState<string | null>(null);
+  const [genError, setGenError] = useState('');
+  const [budgetOut, setBudgetOut] = useState(false);
   const flipTimer = useRef<number | null>(null);
+  const genJob = useRef(0);
+
+  // 试衣页「写穿搭故事」直达：带着 outfit id 进来就立刻开工，不等用户点任何按钮
+  useEffect(() => {
+    if (!generateFor) return;
+    setSelectedId(generateFor);
+    onConsumeGenerate?.();
+    void runGenerate(generateFor);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [generateFor]);
+
+  // 卸载或切页时让在跑的轮询失效，避免往已卸载的组件里写 state
+  useEffect(() => () => { genJob.current += 1; }, []);
+
+  async function runGenerate(outfitId: string) {
+    const job = ++genJob.current;
+    setGenTarget(outfitId);
+    setGen('pending'); setGenError('');
+    try {
+      await api<CardImageResult>(`/card-images/${outfitId}`, { method: 'POST' });
+    } catch (e) {
+      if (genJob.current !== job) return;
+      const text = errorText(e);
+      // 额度用完是终态：不给「重试」，只留「改用拼贴卡」
+      setBudgetOut(BUDGET_WORDS.some(word => text.includes(word)));
+      setGen('failed'); setGenError(text);
+      return;
+    }
+    if (genJob.current !== job) return;
+    await pollUntilReady(outfitId, job);
+  }
+
+  async function pollUntilReady(outfitId: string, job: number) {
+    const deadline = Date.now() + GEN_TIMEOUT_MS;
+    while (genJob.current === job) {
+      if (Date.now() > deadline) {
+        setGen('failed'); setGenError('这张卡片画得太久，先歇一会儿再试。');
+        return;
+      }
+      await new Promise(r => window.setTimeout(r, GEN_POLL_MS));
+      if (genJob.current !== job) return;
+      try {
+        const next = await api<Outfit>(`/outfits/${outfitId}`);
+        if (genJob.current !== job) return;
+        if (next.story?.status === 'ready' && next.story.image_url) {
+          setGen('idle'); setGenTarget(null);
+          setSelectedId(outfitId);
+          onChanged();
+          return;
+        }
+        if (next.story?.status === 'failed') {
+          setGen('failed'); setGenError('这次没画出来，可以重试一次。');
+          return;
+        }
+      } catch { /* 轮询时网络抖一下就继续等，超时兜底 */ }
+    }
+  }
 
   const list = useMemo(() => {
     const ordered = [...outfits].sort((a, b) => (a.created_at < b.created_at ? 1 : -1));
@@ -75,7 +168,6 @@ export function MemoryHall({ outfits, navigate, onChanged, onOpenDetail }: {
 
   const index = selected ? outfits.findIndex(o => o.id === selected.id) : -1;
   const date = cardDate(selected?.story?.date || selected?.created_at.slice(0, 10) || '');
-  const title = selected?.story?.title || '等你命名的一天';
   const mood = selected?.story?.mood ?? 2;
 
   // 查看器状态机：放大 → 翻转（4 秒）→ 摊开
@@ -114,18 +206,32 @@ export function MemoryHall({ outfits, navigate, onChanged, onOpenDetail }: {
     void patchStory(target.id, { favorite: !target.favorite });
   }
 
-  const viewerOutfit = viewer ? outfits.find(o => o.story?.id === viewer.id) ?? null : null;
-  const viewerImage = viewer ? viewer.image_url || frontImage(viewerOutfit ?? { story: viewer, created_at: viewer.date, items: [] } as unknown as Outfit, Math.max(0, outfits.findIndex(o => o.story?.id === viewer.id))) : '';
+  const viewerOutfit = viewer ? outfits.find(o => o.story?.id === viewer.id) ?? ({ story: viewer, created_at: viewer.date, items: [], tryon_task: null } as unknown as Outfit) : null;
 
   return <section className="memory-hall" aria-label="北极极光水彩记忆馆">
     <div className="mh-title">
       <h1>穿搭记忆</h1>
-      <p>把每一次穿搭，<br />都变成值得收藏的故事。</p>
+      <p>把每一次穿搭，都变成值得收藏的故事。</p>
     </div>
 
     <div className="mh-stage">
-      {selected ? <>
-        <article className="mh-front-card" style={{ backgroundImage: `url(${frontImage(selected, index)})` }} aria-label="当前记忆卡片正面">
+      {gen === 'pending' && <article className="mh-front-card is-gen" aria-live="polite">
+        <div className="mh-gen-face"><span>✦</span><strong>正在生成你的记忆卡</strong><small>水彩干透大约要一分钟，先去收藏栏看看别的</small></div>
+      </article>}
+      {gen === 'failed' && <article className="mh-front-card is-gen is-failed">
+        <div className="mh-gen-face">
+          <span>❄</span>
+          <strong>这张卡片没画成</strong>
+          <small>{genError}</small>
+          <div className="mh-gen-actions">
+            {!budgetOut && genTarget && <button className="primary" onClick={() => { void runGenerate(genTarget); }}>重试生成</button>}
+            <button onClick={() => { setGen('idle'); setGenTarget(null); }}>改用拼贴卡</button>
+          </div>
+        </div>
+      </article>}
+      {gen === 'idle' && (selected ? <>
+        <article className="mh-front-card" aria-label="当前记忆卡片正面">
+          <CardFace outfit={selected} index={Math.max(0, index)} />
           <span className={`mh-star${selected.story?.favorite ? ' is-on' : ''}`} role="button" tabIndex={0}
             aria-label={selected.story?.favorite ? '取消收藏' : '收藏'}
             onClick={toggleFavorite} onKeyDown={e => { if (e.key === 'Enter') toggleFavorite(); }}>★</span>
@@ -136,10 +242,14 @@ export function MemoryHall({ outfits, navigate, onChanged, onOpenDetail }: {
           <p className="mh-back-text">{selected.story?.content || '这一天还没有写下故事。点收藏栏里的卡片，把当时的心情记下来。'}</p>
           <span className="mh-back-quill">✒</span>
         </article>
+        {selected.story?.status !== 'ready' && !selected.story?.image_url && <button className="mh-gen-cta"
+          onClick={() => { void runGenerate(selected.id); }}>
+          ✦ 为这套穿搭画一张记忆卡
+        </button>}
       </> : <button className="mh-empty-guide" onClick={() => navigate('nebula')}>
         <span>❄</span><strong>第一张记忆卡，等你亲手写下</strong>
         <p>去穿搭星云挑一套衣服，回来生成你的极光水彩记忆卡。</p>
-      </button>}
+      </button>)}
     </div>
 
     <div className="mh-collection">
@@ -150,10 +260,17 @@ export function MemoryHall({ outfits, navigate, onChanged, onOpenDetail }: {
         </div>
       </header>
       <div className="mh-rail">
+        {(gen === 'pending' || gen === 'failed') && <div className={`mh-thumb mh-thumb-gen is-${gen}`} aria-live="polite">
+          <span className="mh-gen-illo" />
+          <span className="mh-thumb-meta">
+            <strong>{gen === 'pending' ? '正在画这张记忆卡…' : '这张还没画成'}</strong>
+            <small>{gen === 'pending' ? '念念和小山正在上色' : '可以重试，或先用手绘拼贴卡'}</small>
+          </span>
+        </div>}
         {list.map(o => {
           const at = outfits.findIndex(x => x.id === o.id);
           return <button key={o.id} className={`mh-thumb${selected?.id === o.id ? ' is-current' : ''}`} onClick={() => { setSelectedId(o.id); openViewer(o); }}>
-            <span className="mh-thumb-img" style={{ backgroundImage: `url(${frontImage(o, at)})` }} />
+            <span className="mh-thumb-img" style={{ backgroundImage: `url(${illoSource(o, at)})` }} />
             {o.story?.favorite && <i className="mh-thumb-star">★</i>}
             <span className="mh-thumb-meta"><strong>{o.story?.title || '等你命名的一天'}</strong><small>{shortDate(o.story?.date || o.created_at.slice(0, 10))}</small></span>
           </button>;
@@ -166,7 +283,7 @@ export function MemoryHall({ outfits, navigate, onChanged, onOpenDetail }: {
       <div className={`mh-viewer-body is-${stage}`} onClick={e => e.stopPropagation()}>
         <div className="mh-flip-scene">
           <div className="mh-flip-inner">
-            <div className="mh-face mh-face-front" style={{ backgroundImage: `url(${viewerImage})` }} />
+            <div className="mh-face mh-face-front">{viewerOutfit && <CardFace outfit={viewerOutfit} index={Math.max(0, outfits.findIndex(o => o.id === viewerOutfit.id))} />}</div>
             <div className="mh-face mh-face-back">
               <h3>穿搭日记</h3>
               <p>{viewer.content || '（虚线行等待你的故事……）'}</p>
