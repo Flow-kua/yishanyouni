@@ -415,7 +415,7 @@
 
   function attrMatch(core, item, key) {
     if (!core || !item || core.id === item.id) return false;
-    if (key === "category") return item.category === core.category;
+    if (key === "category") return item.category !== core.category;
     if (key === "color_group") {
       if (!core.color_group || !item.color_group) return false;
       var kin = COLOR_KIN[core.color_group] || [core.color_group];

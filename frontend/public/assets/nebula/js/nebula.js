@@ -17,7 +17,7 @@
     open: false,
     core: null,
     selected: [],
-    attr: "color_group",
+    attr: "category",
     style: "星云漫游",
     history: [],
     pos: {},
