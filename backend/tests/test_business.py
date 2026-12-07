@@ -115,6 +115,27 @@ def test_story_empty_edit_delete_and_recreate(client):
     assert client.get(f'/api/outfits/{o["id"]}').status_code == 200
 
 
+def test_story_memory_v2_partial_patch_and_defaults(client):
+    o = outfit(client, key="memory-v2-patch")
+    sid = o["story"]["id"]
+    story = client.get(f"/api/stories/{sid}").json()["data"]
+    assert story["favorite"] is False and story["status"] == "ready"
+    assert story["mood"] is None and story["character"] is None and story["image_url"] is None
+    # 部分更新：只传 favorite/mood/character，title/content/date 不动
+    patched = client.patch(f"/api/stories/{sid}", json={"favorite": True, "mood": 3, "character": "niannian"}).json()["data"]
+    assert patched["favorite"] is True and patched["mood"] == 3 and patched["character"] == "niannian"
+    assert patched["title"] == "" and patched["content"] == "" and patched["date"] == story["date"]
+    # 全量旧写法仍然兼容
+    full = client.patch(f"/api/stories/{sid}", json={"title": "极光之夜", "content": "和看山一起看极光。", "date": "2026-12-08"}).json()["data"]
+    assert full["title"] == "极光之夜" and full["favorite"] is True and full["mood"] == 3
+    # 非法心情值拒绝
+    assert client.patch(f"/api/stories/{sid}", json={"mood": 5}).status_code == 422
+    # 空 body 无害
+    assert client.patch(f"/api/stories/{sid}", json={}).status_code == 200
+    # outfit_view 透传新字段
+    assert client.get(f'/api/outfits/{o["id"]}').json()["data"]["story"]["favorite"] is True
+
+
 def test_tryon_failure_retry_keeps_business_data(client):
     o = outfit(client)
     adapter = client.app.state.providers["tryon"]
