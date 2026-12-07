@@ -1,7 +1,10 @@
-export const categories = ['上衣', '裤子', '鞋', '帽子', '外套', '配饰', '其他'] as const;
+export const categories = ['上衣', '下装', '鞋', '帽子', '外套', '配饰', '袜子', '连衣裙', '其他'] as const;
 export type Category = typeof categories[number];
 
-export const materials = ['棉', '牛仔', '羊毛', '丝绸', '皮革', '合成纤维', '针织', '亚麻', '麻', '羽绒', '其他'] as const;
+export const subCategories = ['长裤', '短裤', '短裙', '长裙', '手链', '项链', '腰带', '腿链', '脚链', '戒指'] as const;
+export type SubCategory = typeof subCategories[number];
+
+export const materials = ['棉', '牛仔', '羊毛', '丝绸', '皮革', '合成纤维', '针织', '亚麻', '麻', '羽绒', '金属', '珍珠', '水晶', '其他'] as const;
 export const patterns = ['纯色', '条纹', '格纹', '印花', '拼接', '波点', '字母', 'Logo', '刺绣', '其他'] as const;
 export const styleTags = ['休闲', '通勤', '运动', '街头', '正式', '复古', '甜美', '极简', '国风', '民族', '学院'] as const;
 export const seasons = ['春', '夏', '秋', '冬'] as const;
@@ -21,6 +24,7 @@ export type Page = 'home' | 'wardrobe' | 'nebula' | 'memories' | 'liukanshan' | 
 
 // 扩展属性的统一形状：识别建议与衣物记录都含这 7 个可空字段。
 export interface Attrs {
+  sub_category?: SubCategory | null;
   material?: Material | null;
   pattern?: Pattern | null;
   style?: StyleTag[] | null;
@@ -64,7 +68,7 @@ export interface TryOnTask {
   gender: TryOnGender | null;
   clothing_ids: string[] | null;
 }
-export interface Outfit { id: string; created_at: string; style: string; items: (Clothing & { clothing_id: string })[]; story: Story | null; tryon_task: TryOnTask | null }
+export interface Outfit { avatar_snapshot?: Record<string, unknown>; id: string; created_at: string; style: string; items: (Clothing & { clothing_id: string })[]; story: Story | null; tryon_task: TryOnTask | null }
 export interface Message { role: 'user' | 'assistant'; content: string }
 export interface Recommendation { content: string; clothing_ids: string[]; reason: string; style: string; session_id: string; is_mock: boolean; sources: { title: string; url: string }[] }
 export interface Health { status: string; max_upload_mb: number; chat_rounds: number; tryon_max_items: number | null }

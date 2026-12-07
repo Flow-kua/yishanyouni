@@ -61,7 +61,7 @@ def test_public_tryon_requires_public_garments_and_exposes_only_the_result(setti
         samples = client.get(f"{url}/samples").json()["data"]
         clothing_ids = [
             next(item["id"] for item in samples if item["category"] == category)
-            for category in ("裤子", "上衣")
+            for category in ("下装", "上衣")
         ]
         publication = client.post(url, data={"kind": "outfit", "title": "公开穿搭", "publication_token": token},
                                   files={"file": ("preview.png", image_bytes(), "image/png")}).json()["data"]
@@ -74,7 +74,7 @@ def test_public_tryon_requires_public_garments_and_exposes_only_the_result(setti
 
         accepted = client.post(task, headers=headers, json={"clothing_ids": clothing_ids, "gender": "male"})
         assert accepted.status_code == 202
-        assert adapter.selections == [(2, "male", ["裤子", "上衣"])]
+        assert adapter.selections == [(2, "male", ["下装", "上衣"])]
         result = client.get(task, headers=headers).json()["data"]
         assert result["status"] == "succeeded"
         result_url = result["result_url"]

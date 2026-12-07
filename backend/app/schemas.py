@@ -3,8 +3,9 @@ from typing import Annotated, Generic, Literal, TypeVar
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
 
-Category = Literal["上衣", "裤子", "鞋", "帽子", "外套", "配饰", "其他"]
-Material = Literal["棉", "牛仔", "羊毛", "丝绸", "皮革", "合成纤维", "针织", "亚麻", "麻", "羽绒", "其他"]
+Category = Literal["上衣", "下装", "鞋", "帽子", "外套", "配饰", "袜子", "连衣裙", "其他"]
+SubCategory = Literal["长裤", "短裤", "短裙", "长裙", "手链", "项链", "腰带", "腿链", "脚链", "戒指"]
+Material = Literal["棉", "牛仔", "羊毛", "丝绸", "皮革", "合成纤维", "针织", "亚麻", "麻", "羽绒", "金属", "珍珠", "水晶", "其他"]
 Pattern = Literal["纯色", "条纹", "格纹", "印花", "拼接", "波点", "字母", "Logo", "刺绣", "其他"]
 StyleTag = Literal["休闲", "通勤", "运动", "街头", "正式", "复古", "甜美", "极简", "国风", "民族", "学院"]
 SeasonTag = Literal["春", "夏", "秋", "冬"]
@@ -56,6 +57,7 @@ class ClothingOut(BaseModel):
     owner_id: str
     name: str
     category: Category
+    sub_category: SubCategory | None = None
     color: str
     image_ref: str
     image_url: str
@@ -76,6 +78,7 @@ class ClothingOut(BaseModel):
 class Suggestions(BaseModel):
     name: str
     category: Category
+    sub_category: SubCategory | None = None
     color: str
     material: Material | None = None
     pattern: Pattern | None = None
@@ -202,6 +205,7 @@ class ClothingCreate(Input):
     image_ref: Identifier
     name: Text
     category: Category
+    sub_category: SubCategory | None = None
     color: Text
     material: Material | None = None
     pattern: Pattern | None = None
@@ -215,6 +219,7 @@ class ClothingCreate(Input):
 class ClothingPatch(Input):
     name: Text | None = None
     category: Category | None = None
+    sub_category: SubCategory | None = None
     color: Text | None = None
     material: Material | None = None
     pattern: Pattern | None = None

@@ -19,7 +19,7 @@ def test_demo_wardrobe_is_imported_once_without_duplicating_existing_photos(sett
     settings.seed_demo_wardrobe = True
     with TestClient(create_app(settings)) as client:
         items = client.get("/api/clothes").json()["data"]
-        assert Counter(item["category"] for item in items) == {"上衣": 10, "裤子": 10}
+        assert Counter(item["category"] for item in items) == {"上衣": 10, "下装": 10}
         assert client.get(f'/api/clothes/{original["id"]}').json()["data"]["name"] == "我自己的白色上衣"
         imported = next(item for item in items if item["id"] != original["id"])
         assert client.get(imported["image_url"]).status_code == 200

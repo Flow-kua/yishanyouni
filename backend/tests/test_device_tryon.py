@@ -55,7 +55,7 @@ def test_device_tryon_stays_private_until_publication(settings, monkeypatch, suc
         public = "/api/public/wardrobe"
         device = "/api/device-tryon"
         assert client.get(f"{device}/capabilities").json()["data"]["enabled"]
-        request = dict(data={"gender": "male", "categories": ["上衣", "裤子"]}, files=[
+        request = dict(data={"gender": "male", "categories": ["上衣", "下装"]}, files=[
             ("files", ("top.png", image_bytes(), "image/png")),
             ("files", ("pants.png", image_bytes("black"), "image/png")),
         ])
