@@ -13,7 +13,7 @@
     });
   };
 
-  var CATEGORIES = ["全部", "上衣", "裤子", "鞋", "帽子", "外套", "配饰", "其他"];
+  var CATEGORIES = ["全部", "上衣", "下装", "鞋", "帽子", "外套", "配饰", "袜子", "连衣裙", "其他"];
   var HOLD_MS = 620;
   var params = new URLSearchParams(location.search);
   var requestedCoreId = params.get("core");

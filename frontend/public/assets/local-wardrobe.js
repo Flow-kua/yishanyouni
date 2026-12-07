@@ -99,8 +99,12 @@
     return previewUrls.get(id);
   }
 
+  function normalizedCategory(category) {
+    return category === "裤子" ? "下装" : category;
+  }
+
   async function clothingView(item) {
-    return { ...item, image_url: item.image_url || await photoUrl(item.image_ref) };
+    return { ...item, category: normalizedCategory(item.category), image_url: item.image_url || await photoUrl(item.image_ref) };
   }
 
   async function taskView(task) {
@@ -316,7 +320,7 @@
       if (id) return clothingView(required(await read("clothes", id), "这件衣物已不存在。"));
       await start();
       const category = url.searchParams.get("category");
-      const items = (await read("clothes")).filter(item => !item.deleted_at && (!category || item.category === category));
+      const items = (await read("clothes")).filter(item => !item.deleted_at && (!category || normalizedCategory(item.category) === normalizedCategory(category)));
       return Promise.all(items.sort((a, b) => b.created_at.localeCompare(a.created_at)).map(clothingView));
     }
     if (resource === "outfits") {

@@ -12,7 +12,7 @@
  * ------------------------------------------------------------------ */
 
 /** 类别 · 单值，已冻结 */
-export const CATEGORIES = ['上衣', '裤子', '鞋', '帽子', '外套', '配饰', '其他'] as const;
+export const CATEGORIES = ['上衣', '下装', '鞋', '帽子', '外套', '配饰', '袜子', '连衣裙', '其他'] as const;
 export type Category = (typeof CATEGORIES)[number];
 
 /** 标准色 · 用于颜色聚类与筛选，空值归「未知」 */
