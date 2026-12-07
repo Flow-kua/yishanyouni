@@ -102,7 +102,7 @@
 
   function itemsLayout() {
     var def = attrDef(state.attr);
-    var list = window.Wardrobe.recommendForAttr(state.core, state.attr, 4);
+    var list = window.Wardrobe.recommendForAttr(state.core, state.attr, 4, selectedItems());
     var spread = list.length >= 4 ? [-36, -12, 12, 36] :
       list.length === 3 ? [-26, 0, 26] :
       list.length === 2 ? [-15, 15] : [0];
@@ -128,7 +128,7 @@
         '<span class="core-badge">CORE · 核心</span>' +
         '<div class="core-img" style="' + paletteStyle(core) + '"><img src="' + esc(core.image_url) + '" alt="' + esc(core.name) + '" draggable="false"/></div>' +
         '<p class="core-name">' + esc(core.name) + "</p>" +
-        '<p class="core-sub">' + esc(core.category) + " · " + esc(core.color) + " · 核心单品</p>" +
+        '<p class="core-sub">' + esc(window.Wardrobe.categoryText(core)) + " · " + esc(core.color) + " · 核心单品</p>" +
         '<div class="core-glowline"></div>' +
       "</div>" +
     "</div>";
@@ -138,7 +138,7 @@
     var defs = window.Wardrobe.attrs;
     var p = attrPos(def);
     var active = state.attr === def.key;
-    var count = window.Wardrobe.recommendForAttr(state.core, def.key, 4).length;
+    var count = window.Wardrobe.recommendForAttr(state.core, def.key, 4, selectedItems()).length;
     var value = window.Wardrobe.attrValue(state.core, def.key);
     var small = active ? value + " · " + count + " 件" : def.sub;
     return '<div class="node node-attr' + (active ? " is-active" : "") + '" data-key="' + nodeKey("attr", def.key) + '" tabindex="0" role="button" ' +
@@ -693,13 +693,13 @@
         title: c.name,
         sub: "CORE · 核心单品",
         desc: c.note || "这套搭配的起点。",
-        tags: [c.category, c.color, c.material, c.fit],
+        tags: [window.Wardrobe.categoryText(c), c.color, c.material, c.fit],
         hint: "点击空白处收起星云 · 滚轮缩放",
       };
     }
     if (type === "attr") {
       var def = attrDef(parts[1]);
-      var count = window.Wardrobe.recommendForAttr(state.core, def.key, 4).length;
+      var count = window.Wardrobe.recommendForAttr(state.core, def.key, 4, selectedItems()).length;
       return {
         title: "L1 · " + def.label,
         sub: "属性节点",

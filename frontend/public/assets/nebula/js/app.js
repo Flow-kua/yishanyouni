@@ -13,12 +13,13 @@
     });
   };
 
-  var CATEGORIES = ["全部", "上衣", "裤子", "鞋", "外套", "配饰", "其他"];
+  var CATEGORIES = ["全部", "帽子", "鞋", "上衣", "下装", "外套", "配饰", "袜子", "连衣裙", "其他"];
   var HOLD_MS = 620;
 
   var state = {
     clothes: [],
     filter: "全部",
+    sub: "全部",
     loading: true,
     failed: null,
     currentOutfit: null,
@@ -169,7 +170,7 @@
         'aria-label="' + esc(item.name) + '，短按查看属性，长按唤起星云" title="短按查看属性 · 长按唤起星云" style="--i:' + index + ";--pl:" + esc(p.light) + ";--pd:" + esc(p.deep) + '">' +
         '<div class="cloth-visual">' +
           '<img src="' + esc(item.image_url) + '" alt="' + esc(item.name) + '" draggable="false"/>' +
-          '<span class="cloth-cat">' + esc(item.category) + "</span>" +
+          '<span class="cloth-cat">' + esc(window.Wardrobe.categoryText(item)) + "</span>" +
           '<span class="cloth-hold">长按 · 唤起星云</span>' +
           '<svg class="hold-progress" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="27"/></svg>' +
         "</div>" +
@@ -194,17 +195,43 @@
   function renderFilters() {
     var box = $("#filterChips");
     var present = {};
-    state.clothes.forEach(function (item) { present[item.category] = true; });
+    state.clothes.forEach(function (item) { present[window.Wardrobe.slotOf(item)] = true; });
+    if (state.filter !== "全部" && !present[state.filter]) {
+      state.filter = "全部";
+      state.sub = "全部";
+    }
     var list = CATEGORIES.filter(function (c) { return c === "全部" || present[c]; });
     box.innerHTML = list.map(function (c) {
       return '<button type="button" role="tab" class="' + (state.filter === c ? "is-active" : "") + '" data-filter="' + esc(c) + '">' + esc(c) + "</button>";
+    }).join("");
+
+    // 第二层：下装 / 配饰。其余分类没有二级项，直接隐藏这一行。
+    var subBox = $("#subFilterChips");
+    if (!subBox) return;
+    var subs = window.Wardrobe.SUBS[state.filter] || [];
+    if (!subs.length) {
+      state.sub = "全部";
+      subBox.hidden = true;
+      subBox.innerHTML = "";
+      return;
+    }
+    var subPresent = {};
+    state.clothes.forEach(function (item) {
+      if (window.Wardrobe.slotOf(item) === state.filter) subPresent[window.Wardrobe.subOf(item)] = true;
+    });
+    if (state.sub !== "全部" && !subPresent[state.sub]) state.sub = "全部";
+    subBox.hidden = false;
+    subBox.innerHTML = ["全部"].concat(subs.filter(function (s) { return subPresent[s]; })).map(function (s) {
+      return '<button type="button" role="tab" class="' + (state.sub === s ? "is-active" : "") + '" data-sub="' + esc(s) + '">' + esc(s) + "</button>";
     }).join("");
   }
 
   function renderClothes() {
     var grid = $("#wardrobeGrid");
     var list = state.clothes.filter(function (item) {
-      return state.filter === "全部" || item.category === state.filter;
+      var slot = window.Wardrobe.slotOf(item);
+      return (state.filter === "全部" || slot === state.filter) &&
+        (state.sub === "全部" || window.Wardrobe.subOf(item) === state.sub);
     });
     if (!list.length) {
       grid.innerHTML = '<div class="cloth-empty" style="grid-column:1/-1;padding:56px 20px;text-align:center;color:#8d97b4;font-size:11px;letter-spacing:.6px">这个分类下还没有衣物。</div>';
@@ -387,7 +414,7 @@
       var rel = window.Wardrobe.relationText(core, item);
       return '<div class="preview-row">' +
         '<span class="preview-thumb" style="--pl:' + esc(p.light || "#f6f0e3") + ";--pd:" + esc(p.deep || "#ded2bd") + '"><img src="' + esc(item.image_url) + '" alt=""/></span>' +
-        '<div class="preview-meta"><strong>' + esc(item.name) + "</strong><span>" + esc(item.category) + " · " + esc(item.color) + " · " + esc(item.material) + "</span></div>" +
+        '<div class="preview-meta"><strong>' + esc(item.name) + "</strong><span>" + esc(window.Wardrobe.categoryText(item)) + " · " + esc(item.color) + " · " + esc(item.material) + "</span></div>" +
         '<span class="row-relation">' + esc(rel) + "</span>" +
       "</div>";
     }).join("") + "</div>";
@@ -456,11 +483,12 @@
     var p = item.palette || {};
     var body = $("#clothDetailBody");
     var color = [item.color, item.color_group].filter(Boolean).join(" · ");
+    var cat = window.Wardrobe.categoryText(item);
     body.innerHTML =
       '<div class="cloth-detail">' +
         '<div class="cd-visual" style="--pl:' + esc(p.light || "#f6f0e3") + ";--pd:" + esc(p.deep || "#ded2bd") + '">' +
           '<img src="' + esc(item.image_url) + '" alt="' + esc(item.name) + '"/>' +
-          '<span class="cd-cat">' + esc(item.category) + "</span>" +
+          '<span class="cd-cat">' + esc(cat) + "</span>" +
           '<span class="cd-id">ID · ' + esc((item.id || "").slice(0, 8)) + "</span>" +
         "</div>" +
         '<div class="cd-main">' +
@@ -468,7 +496,7 @@
           "<h3>" + esc(item.name) + "</h3>" +
           '<p class="cd-note">' + esc(item.note || "这件单品的属性会作为星云筛选与搭配关系的依据。") + "</p>" +
           '<div class="cd-grid">' +
-            detailCell("品类", item.category) +
+            detailCell("品类", cat) +
             detailCell("颜色", color) +
             detailCell("材质", item.material) +
             detailCell("图案", item.pattern) +
@@ -527,6 +555,7 @@
     state.pendingCoreId = item.id;
     var token = ++state.detailToken;
     var p = item.palette || {};
+    var cat = window.Wardrobe.categoryText(item);
     var body = $("#clothDetailBody");
     $("#clothModalFoot").textContent = "正在读取这件衣物的 10 项属性…";
     var badge = $("#clothModeBadge");
@@ -536,7 +565,7 @@
       '<div class="cloth-detail is-loading-detail">' +
         '<div class="cd-visual" style="--pl:' + esc(p.light || "#f6f0e3") + ";--pd:" + esc(p.deep || "#ded2bd") + '">' +
           '<img src="' + esc(item.image_url) + '" alt="' + esc(item.name) + '"/>' +
-          '<span class="cd-cat">' + esc(item.category) + "</span>" +
+          '<span class="cd-cat">' + esc(cat) + "</span>" +
         "</div>" +
         '<div class="cd-loading"><div class="spinner"></div><strong>正在读取衣物档案</strong><p>从后端读取 10 项业务属性，短按即可查看。</p></div>' +
       "</div>";
@@ -788,7 +817,7 @@
     var art = story.card_image_url
       ? '<img class="story-card-img" src="' + esc(story.card_image_url) + '" alt="故事卡片图"/>'
       : '<div class="story-card-fallback"><span>STORY CARD</span><b>' + esc(story.title || "搭配手记") + "</b></div>";
-    var tags = core ? [core.category, core.color, core.material].filter(Boolean) : [];
+    var tags = core ? [window.Wardrobe.categoryText(core), core.color, core.material].filter(Boolean) : [];
     $("#storyCardPreview").innerHTML =
       '<div class="story-card-art">' + art + '<span class="story-card-date">' + esc(story.date || "") + "</span></div>" +
       '<div class="story-card-copy"><p class="story-card-eyebrow">STORY CARD · OUTFIT MEMORY</p>' +
@@ -1065,7 +1094,17 @@
     $("#filterChips").addEventListener("click", function (e) {
       var btn = e.target.closest("button[data-filter]");
       if (!btn) return;
-      state.filter = btn.getAttribute("data-filter");
+      var next = btn.getAttribute("data-filter");
+      if (next !== state.filter) state.sub = "全部";
+      state.filter = next;
+      renderFilters();
+      renderClothes();
+    });
+    var subFilterChips = $("#subFilterChips");
+    if (subFilterChips) subFilterChips.addEventListener("click", function (e) {
+      var btn = e.target.closest("button[data-sub]");
+      if (!btn) return;
+      state.sub = btn.getAttribute("data-sub");
       renderFilters();
       renderClothes();
     });

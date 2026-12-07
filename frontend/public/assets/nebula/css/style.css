@@ -421,6 +421,18 @@ img { display: block; max-width: 100%; }
   font-weight: 600;
 }
 
+.filter-chips[hidden] { display: none; }
+.filter-chips.is-sub {
+  justify-content: flex-end;
+  gap: 5px;
+  margin: -8px 0 14px;
+}
+.filter-chips.is-sub button {
+  font-size: 10px;
+  padding: 5px 10px;
+  background: rgba(255, 255, 255, 0.18);
+}
+
 .wardrobe-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(176px, 1fr));
@@ -2838,6 +2850,7 @@ kbd {
   .hero-meta strong { font-size: 20px; }
   .shelf-head { flex-direction: column; align-items: flex-start; gap: 10px; }
   .filter-chips { justify-content: flex-start; }
+  .filter-chips.is-sub { justify-content: flex-start; margin-top: -2px; }
   .wardrobe-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .cloth-info h3 { font-size: 12px; }
   .selection-panel { display: none; }

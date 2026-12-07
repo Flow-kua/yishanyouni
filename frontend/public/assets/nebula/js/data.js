@@ -256,7 +256,7 @@
     {
       key: "category",
       label: "品类",
-      sub: "上衣 · 裤装 · 鞋包",
+      sub: "上衣 · 下装 · 鞋包",
       angle: -90,
       tone: "#d9a06b",
       soft: "#fbeedc",
@@ -389,6 +389,91 @@
   const byId = {};
   RAW.forEach(function (item) { byId[item.id] = item; });
 
+  // 衣橱的一级分类（下装包含原来的「裤子」；配饰之外同类互斥）。
+  const SLOTS = ["帽子", "鞋", "上衣", "下装", "外套", "配饰", "袜子", "连衣裙", "其他"];
+  const SUBS = {
+    下装: ["长裤", "短裤", "短裙", "长裙"],
+    配饰: ["戒指", "项链", "耳环", "手链", "包", "围巾", "其他"],
+  };
+
+  function slotOf(item) {
+    if (!item) return "";
+    var cat = item.category || "";
+    if (cat === "裤子") return "下装";
+    // 「其他」是旧数据的兜底值，先按 kind 细分，避免裙装/连衣裙被归进其他。
+    if (cat && cat !== "其他" && SLOTS.indexOf(cat) >= 0) return cat;
+    if (item.kind === "trousers" || item.kind === "jeans" || item.kind === "skirt") return "下装";
+    if (item.kind === "dress" || item.kind === "shirtdress") return "连衣裙";
+    if (item.kind === "hat" || item.kind === "cap") return "帽子";
+    if (item.kind === "sock" || item.kind === "socks") return "袜子";
+    if (["tote", "bag", "scarf", "ring", "necklace", "earring", "bracelet"].indexOf(item.kind) >= 0) return "配饰";
+    return "其他";
+  }
+
+  function subOf(item) {
+    var slot = slotOf(item);
+    var name = (item && item.name) || "";
+    if (slot === "下装") {
+      if (item.kind === "trousers" || item.kind === "jeans" || /裤/.test(name)) {
+        return /短裤/.test(name) ? "短裤" : "长裤";
+      }
+      return /长裙/.test(name) ? "长裙" : "短裙";
+    }
+    if (slot === "配饰") {
+      if (item.kind === "tote" || item.kind === "bag" || /包/.test(name)) return "包";
+      if (item.kind === "scarf" || /围巾|丝巾/.test(name)) return "围巾";
+      if (item.kind === "ring" || /戒指|指环/.test(name)) return "戒指";
+      if (item.kind === "necklace" || /项链/.test(name)) return "项链";
+      if (item.kind === "earring" || /耳环|耳钉|耳夹/.test(name)) return "耳环";
+      if (item.kind === "bracelet" || /手链|手镯|手串/.test(name)) return "手链";
+      return "其他";
+    }
+    return "";
+  }
+
+  function categoryText(item) {
+    var slot = slotOf(item);
+    var sub = subOf(item);
+    return sub ? slot + " · " + sub : slot;
+  }
+
+  // 配饰可以多件，其余一级分类同一时间只保留一件。
+  function sameSlotConflict(a, b) {
+    var sa = slotOf(a);
+    var sb = slotOf(b);
+    if (!sa || !sb) return false;
+    if (sa === "配饰" || sb === "配饰") return false;
+    return sa === sb;
+  }
+
+  // 推荐优先级：上衣→下装；下装→上衣；外套/鞋→上衣、下装；
+  // 帽子/配饰不做品类限制，交给风格、季节、场合等次级因素排序。
+  // 一级权重高于次级加分总和，保证「优先推荐」真的排在前面。
+  function categoryPriority(coreSlot, itemSlot) {
+    if (coreSlot === "帽子" || coreSlot === "配饰") return 0;
+    if (itemSlot === "配饰") return 14;
+    if (coreSlot === "上衣") {
+      if (itemSlot === "下装") return 70;
+      if (itemSlot === "连衣裙") return 50;
+      return 10;
+    }
+    if (coreSlot === "下装") {
+      if (itemSlot === "上衣") return 70;
+      if (itemSlot === "外套") return 20;
+      return 10;
+    }
+    if (coreSlot === "外套" || coreSlot === "鞋") {
+      return itemSlot === "上衣" || itemSlot === "下装" ? 70 : 12;
+    }
+    if (coreSlot === "连衣裙") {
+      return itemSlot === "外套" || itemSlot === "鞋" ? 50 : 12;
+    }
+    if (coreSlot === "袜子") {
+      return itemSlot === "鞋" ? 70 : 10;
+    }
+    return 10;
+  }
+
   function groupOf(item) {
     if (!item) return "其他";
     if (item.category === "鞋") return "鞋包";
@@ -409,7 +494,7 @@
 
   function attrMatch(core, item, key) {
     if (!core || !item || core.id === item.id) return false;
-    if (key === "category") return item.category === core.category;
+    if (key === "category") return !sameSlotConflict(core, item);
     if (key === "color_group") {
       var kin = COLOR_KIN[core.color_group] || [core.color_group];
       return kin.indexOf(item.color_group) >= 0;
@@ -428,7 +513,7 @@
 
   function attrValue(core, key) {
     if (!core) return "";
-    if (key === "category") return core.category || "未知";
+    if (key === "category") return slotOf(core) || "未知";
     if (key === "color_group") return core.color_group || "未知";
     if (key === "material") return core.material || "未知";
     if (key === "pattern") return core.pattern || "未知";
@@ -447,13 +532,24 @@
     score += overlap(item.season, core.season) * 2;
     if (item.color_group === core.color_group) score += 4;
     if (item.category !== core.category) score += 1.5;
+    if (key === "category") score += categoryPriority(slotOf(core), slotOf(item));
     return score;
   }
 
-  function recommendForAttr(core, key, limit) {
+  function recommendForAttr(core, key, limit, taken) {
     limit = limit || 4;
+    taken = taken || [];
+    var takenIds = {};
+    taken.forEach(function (t) { takenIds[t.id] = true; });
     return RAW
-      .filter(function (item) { return attrMatch(core, item, key); })
+      .filter(function (item) {
+        if (!attrMatch(core, item, key)) return false;
+        // 已选单品保留在星云里（用于高亮），只过滤其他同类候选
+        if (takenIds[item.id]) return true;
+        if (sameSlotConflict(core, item)) return false;
+        if (taken.some(function (t) { return sameSlotConflict(t, item); })) return false;
+        return true;
+      })
       .map(function (item) { return { item: item, score: scoreItem(core, item, key) }; })
       .sort(function (a, b) { return b.score - a.score; })
       .slice(0, limit)
@@ -532,6 +628,13 @@
     byId: byId,
     attrs: ATTRS,
     schemes: SCHEMES,
+    SLOTS: SLOTS,
+    SUBS: SUBS,
+    slotOf: slotOf,
+    subOf: subOf,
+    categoryText: categoryText,
+    sameSlotConflict: sameSlotConflict,
+    categoryPriority: categoryPriority,
     groupOf: groupOf,
     attrMatch: attrMatch,
     attrValue: attrValue,
