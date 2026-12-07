@@ -65,7 +65,7 @@ def test_clothes_filter_edit_and_null_validation(client):
 
 
 def test_outfit_idempotency_including_concurrent_requests(client):
-    ids = [garment(client)["id"], garment(client, "牛仔裤", "裤子")["id"]]
+    ids = [garment(client)["id"], garment(client, "牛仔裤", "下装")["id"]]
     def submit(_):
         return client.post("/api/outfits", json={"clothing_ids": ids}, headers={"Idempotency-Key": "concurrent-key-01"})
     with ThreadPoolExecutor(max_workers=4) as pool:
@@ -201,7 +201,7 @@ def test_unregistered_provider_fails_settings_startup(tmp_path):
 
 
 def test_assistant_context_selection_and_clear(client):
-    ids = [garment(client)["id"], garment(client, "裤子", "裤子")["id"]]
+    ids = [garment(client)["id"], garment(client, "下装", "下装")["id"]]
     response = client.post("/api/stylist/recommend", json={"text": "周末散步", "selected_ids": ids[:1]}).json()["data"]
     assert response["is_mock"] and response["sources"] == [] and ids[0] in response["clothing_ids"]
     sid = response["session_id"]

@@ -32,7 +32,7 @@ All JSON responses use `{"data": ..., "message": "..."}`. Errors include `error.
 - 重试识别使用同一路径，将 `image_ref` 放入 multipart 字段；`file` 与 `image_ref` 必须二选一。已确认图片不能再次用于创建另一件衣物。
 - `GET /api/clothes/drafts`：返回当前身份下未确认上传，防止上传或识别失败产生不可见草稿。
 - `POST /api/clothes`：提交 `image_ref,name,category,color`，201 返回衣物；只能使用当前身份未确认图片。
-- `GET /api/clothes?category=`：只返回未删除衣物。分类为上衣、裤子、鞋、帽子、外套、配饰、其他。
+- `GET /api/clothes?category=`：只返回未删除衣物。分类为上衣、下装、鞋、帽子、外套、配饰、袜子、连衣裙、其他。
 - `GET/PATCH/DELETE /api/clothes/{id}`：查看、编辑和软删除。编辑允许部分 `name/category/color`，拒绝空名称或显式 null。删除后对新选择隐藏，图片和引用保留。
 - `GET /api/clothes/{id}/outfits`：可查询该衣物参与过的历史套装，包含故事和最近试衣任务。
 - `GET /api/media/{ref}`：只接受数据库受控引用，不接受文件路径；规范化时清除照片 EXIF。
