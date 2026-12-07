@@ -1,3 +1,4 @@
+import { LiukanshanAvatar, parseLook } from '../features/avatar/LiukanshanAvatar';
 import { FormEvent, useEffect, useRef, useState } from 'react';
 import { api, errorText, json } from '../services/api';
 import { Outfit, Story } from '../types';
@@ -66,6 +67,7 @@ export function OutfitDetail({ initial, maxTryonItems, onClose, onChanged }: {
   async function deleteStory() { if (!outfit.story || !window.confirm('删除这张故事卡片？文字将被删除，穿搭套装仍保留。')) return; setBusy(true); setError(''); try { await api(`/stories/${outfit.story.id}`, json('DELETE')); setOutfit(o => ({ ...o, story: null })); onChanged(); } catch (e) { setError(errorText(e)); } finally { setBusy(false); } }
   const close = () => { const s = outfit.story; if (s && (s.title !== title || s.content !== content || s.date !== date) && !window.confirm('故事还没有保存，确定关闭？')) return; onClose(); };
   return <Modal title="每一次穿搭，都有一段故事" onClose={close} wide>
+    {outfit.avatar_snapshot && <figure style={{width:100,margin:0}}><div className="av-current-icon"><LiukanshanAvatar look={parseLook(outfit.avatar_snapshot)} mood={parseLook(outfit.avatar_snapshot).mood}/></div><figcaption>记录时的形象</figcaption></figure>}
     {error && <Notice retry={() => void refresh()}>{error}</Notice>}
     <div className="outfit-detail"><div>
       <TryOnPanel outfit={outfit} maxItems={maxTryonItems} onChanged={onChanged} />

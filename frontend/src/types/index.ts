@@ -64,7 +64,7 @@ export interface TryOnTask {
   gender: TryOnGender | null;
   clothing_ids: string[] | null;
 }
-export interface Outfit { id: string; created_at: string; style: string; items: (Clothing & { clothing_id: string })[]; story: Story | null; tryon_task: TryOnTask | null }
+export interface Outfit { avatar_snapshot?: Record<string, unknown>; id: string; created_at: string; style: string; items: (Clothing & { clothing_id: string })[]; story: Story | null; tryon_task: TryOnTask | null }
 export interface Message { role: 'user' | 'assistant'; content: string }
 export interface Recommendation { content: string; clothing_ids: string[]; reason: string; style: string; session_id: string; is_mock: boolean; sources: { title: string; url: string }[] }
 export interface Health { status: string; max_upload_mb: number; chat_rounds: number; tryon_max_items: number | null }

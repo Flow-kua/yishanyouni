@@ -110,3 +110,16 @@
 .is-tools .ice-icon,.world-tools .ice-icon { width:28px; height:28px; }
 .is-heading h1 .ice-icon { width:1.2em; height:1.2em; }
 .ice-crystal { position:absolute; bottom:0; left:3%; width:27%; }
+@media (min-width: 761px) {
+  :is(.inside-wardrobe, .inside-community) .is-content {
+    margin-left: 0;
+    margin-right: 37%;
+  }
+  :is(.inside-wardrobe, .inside-community) .is-landscape {
+    left: auto;
+    right: 0;
+  }
+  :is(.inside-wardrobe, .inside-community) .av-current-guide:has(image[href$="/idle.png"]) svg {
+    transform: scaleX(-1);
+  }
+}

@@ -185,6 +185,8 @@
         items.push({ ...item, clothing_id: id });
       }
       const saved = { id: randomId(), created_at: new Date().toISOString(), style: body.style || "", items, tryon_task: null, submission_key: submissionKey };
+      try { saved.avatar_snapshot = JSON.parse(localStorage.getItem('yishan-avatar-v1') || '{}'); }
+      catch { saved.avatar_snapshot = {}; }
       saved.story = emptyStory(saved);
       await result(outfits.put(saved));
       return saved;

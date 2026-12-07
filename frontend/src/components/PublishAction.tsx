@@ -1,4 +1,6 @@
-import { FormEvent, useEffect, useState } from 'react';
+import { LiukanshanAvatar, useAppearance } from '../features/avatar/LiukanshanAvatar';
+import { avatarImage } from '../features/avatar/avatarImage';
+import { FormEvent, useEffect, useRef, useState } from 'react';
 import { api, errorText } from '../services/api';
 import type { Clothing, Outfit } from '../types';
 import { Notice } from './Modal';
@@ -13,6 +15,8 @@ async function blobFrom(url: string) {
 }
 
 export function PublishAction(props: Props) {
+  const look = useAppearance();
+  const avatar = useRef<SVGSVGElement>(null);
   const { kind, item } = props;
   const [publication, setPublication] = useState<Publication>();
   const [photo, setPhoto] = useState<Blob | null>(null);
@@ -47,7 +51,19 @@ export function PublishAction(props: Props) {
       } else {
         const outfit = await api<Outfit>(`/outfits/${item.id}`);
         const image = outfit.tryon_task?.result_url;
-        setPhoto(image ? await blobFrom(image) : await window.LocalWardrobe.makePreview(outfit.items));
+        const original = image ? await blobFrom(image) : await window.LocalWardrobe.makePreview(outfit.items);
+        if (!avatar.current) throw new Error('角色预览未就绪');
+        const sprite = await avatarImage(avatar.current);
+        const outfitImage = await createImageBitmap(original);
+        const canvas = document.createElement('canvas');
+        canvas.width = outfitImage.width; canvas.height = outfitImage.height;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) throw new Error('无法生成公开预览');
+        ctx.drawImage(outfitImage, 0, 0);
+        outfitImage.close();
+        const size = Math.min(canvas.width, canvas.height) * .30;
+        ctx.drawImage(sprite, canvas.width - size, canvas.height - size, size, size);
+        setPhoto(await new Promise<Blob>((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('预览图生成失败')), 'image/png')));
         setIsTryOn(Boolean(image && outfit.tryon_task?.provider === 'aidge'));
       }
     } catch (e) { setError(errorText(e)); }
@@ -85,6 +101,7 @@ export function PublishAction(props: Props) {
   }
 
   return <section className="publish-action" aria-label="公开设置">
+    {kind === 'outfit' && <div hidden><LiukanshanAvatar look={look} mood={look.mood} imageRef={avatar}/></div>}
     {error && <Notice>{error}</Notice>}
     {publication && !publication.publicId && <p className="fine-print" role="status">上次公开请求的结果待确认。可以重试查看结果。</p>}
     {publication?.publicId ? <>
