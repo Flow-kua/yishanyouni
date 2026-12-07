@@ -269,7 +269,7 @@
     "recognition_provider": "glm",
     "attributes": {
       "name": "原色宽松牛仔裤",
-      "category": "裤子",
+      "category": "下装",
       "color": "原色",
       "material": "牛仔",
       "pattern": "纯色",
@@ -291,7 +291,7 @@
     "recognition_provider": "glm",
     "attributes": {
       "name": "中蓝直筒牛仔裤",
-      "category": "裤子",
+      "category": "下装",
       "color": "中蓝",
       "material": "牛仔",
       "pattern": "纯色",
@@ -310,7 +310,7 @@
     "recognition_provider": "glm",
     "attributes": {
       "name": "藏蓝羊毛长裤",
-      "category": "裤子",
+      "category": "下装",
       "color": "藏蓝",
       "material": "羊毛",
       "pattern": "纯色",
@@ -335,7 +335,7 @@
     "recognition_provider": "glm",
     "attributes": {
       "name": "卡其绿休闲裤",
-      "category": "裤子",
+      "category": "下装",
       "color": "卡其绿",
       "material": "棉",
       "pattern": "纯色",
@@ -362,7 +362,7 @@
     "recognition_provider": "glm",
     "attributes": {
       "name": "黑色斜纹休闲裤",
-      "category": "裤子",
+      "category": "下装",
       "color": "黑色",
       "material": "棉",
       "pattern": "纯色",
@@ -385,7 +385,7 @@
     "recognition_provider": "glm",
     "attributes": {
       "name": "灰棕修身休闲裤",
-      "category": "裤子",
+      "category": "下装",
       "color": "灰棕",
       "material": "棉",
       "pattern": "纯色",
@@ -412,7 +412,7 @@
     "recognition_provider": "glm",
     "attributes": {
       "name": "藏蓝运动长裤",
-      "category": "裤子",
+      "category": "下装",
       "color": "藏蓝",
       "material": "棉",
       "pattern": "纯色",
@@ -440,7 +440,7 @@
     "recognition_provider": "glm",
     "attributes": {
       "name": "灰色直筒牛仔裤",
-      "category": "裤子",
+      "category": "下装",
       "color": "灰色",
       "material": "牛仔",
       "pattern": "纯色",
@@ -459,7 +459,7 @@
     "recognition_provider": "glm",
     "attributes": {
       "name": "炭灰女款羊毛长裤",
-      "category": "裤子",
+      "category": "下装",
       "color": "炭灰",
       "material": "羊毛",
       "pattern": "纯色",
@@ -484,7 +484,7 @@
     "recognition_provider": "glm",
     "attributes": {
       "name": "沙色亚麻长裤",
-      "category": "裤子",
+      "category": "下装",
       "color": "沙色",
       "material": "亚麻",
       "pattern": "纯色",
