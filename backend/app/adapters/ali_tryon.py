@@ -28,6 +28,8 @@ CATEGORY_TO_CLOTH_TYPE = {
     "外套": "outerwear",
     "连衣裙": "dresses",
     "袜子": "socks",
+    "手链": "bracelets",
+    "项链": "necklaces",
 }
 
 

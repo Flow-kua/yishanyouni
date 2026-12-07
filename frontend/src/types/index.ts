@@ -1,7 +1,7 @@
-export const categories = ['上衣', '裤子', '鞋', '帽子', '外套', '配饰', '其他'] as const;
+export const categories = ['上衣', '裤子', '鞋', '帽子', '外套', '配饰', '手链', '项链', '腰带', '腿链', '脚链', '戒指', '其他'] as const;
 export type Category = typeof categories[number];
 
-export const materials = ['棉', '牛仔', '羊毛', '丝绸', '皮革', '合成纤维', '针织', '亚麻', '麻', '羽绒', '其他'] as const;
+export const materials = ['棉', '牛仔', '羊毛', '丝绸', '皮革', '合成纤维', '针织', '亚麻', '麻', '羽绒', '金属', '珍珠', '水晶', '其他'] as const;
 export const patterns = ['纯色', '条纹', '格纹', '印花', '拼接', '波点', '字母', 'Logo', '刺绣', '其他'] as const;
 export const styleTags = ['休闲', '通勤', '运动', '街头', '正式', '复古', '甜美', '极简', '国风', '民族', '学院'] as const;
 export const seasons = ['春', '夏', '秋', '冬'] as const;
