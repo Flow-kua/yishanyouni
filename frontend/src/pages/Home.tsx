@@ -9,11 +9,15 @@ const islands = [
   { id: 'liukanshan', title: '刘看山的小窝', icon: 'mountain' },
   { id: 'nebula', title: '穿搭星云', icon: 'stars' },
   { id: 'memories', title: '穿搭记忆', icon: 'book' },
-  { id: 'community', title: '穿搭社区', icon: 'community' },
+  { id: 'community', title: '公开衣橱', icon: 'community' },
 ] as const;
 const destinations = [{ id: 'home', title: '世界地图', icon: 'stars' }, ...islands.filter(island => island.id !== 'liukanshan')] as const;
 
-export function Home({ onNavigate }: { onNavigate: (page: Page) => void }) {
+export function Home({ onNavigate, onExplore, onUpload }: {
+  onNavigate: (page: Page) => void;
+  onExplore: () => void;
+  onUpload: () => void;
+}) {
   const [notice, setNotice] = useState(false);
   return <div className="world">
     <header className="world-bar">
@@ -28,7 +32,13 @@ export function Home({ onNavigate }: { onNavigate: (page: Page) => void }) {
         <img src={'/assets/ice-v2/islands/' + island.id + '.webp'} alt="" draggable={false}/><span><img className="ice-icon" src={'/assets/ice-v2/icons/' + island.id + '.webp'} alt="" />{island.title}</span>
       </button>)}</div>
       <WalkingGuide className="ice-guide" label="刘看山" />
-      <div className="world-invite"><h1>和刘看山一起，<br/>穿进更大的风格世界</h1><button onClick={() => onNavigate('nebula')}>开始探索 <span aria-hidden="true">→</span></button></div>
+      <div className="world-invite">
+        <h1>和刘看山一起，<br/>穿进更大的风格世界</h1>
+        <div className="world-invite-actions">
+          <button type="button" onClick={onExplore}>开始探索 <span aria-hidden="true">→</span></button>
+          <button type="button" className="world-upload" onClick={onUpload}>上传衣物</button>
+        </div>
+      </div>
     </main>
   </div>;
 }

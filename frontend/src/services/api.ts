@@ -1,10 +1,37 @@
+import type { Clothing, PublicWardrobeEntry, TryOnGender, TryOnTask } from '../types';
+
+type Publication = { id: string; token: string; publicId?: string };
+
+declare global {
+  interface Window {
+    LocalWardrobe: {
+      request: (path: string, options?: RequestInit) => Promise<unknown>;
+      makePreview: (items: Clothing[]) => Promise<Blob>;
+      saveTryOn: (outfitId: string, blob: Blob, clothingIds: string[], gender: TryOnGender) => Promise<TryOnTask>;
+      publication: (id: string) => Promise<Publication | undefined>;
+      publish: (id: string, info: { kind: PublicWardrobeEntry['kind']; title: string; blob: Blob; category?: string; color?: string; isTryOn?: boolean }) => Promise<PublicWardrobeEntry>;
+      withdraw: (publication: Publication) => Promise<void>;
+    };
+  }
+}
+
+export const usesDeviceWardrobe = new URLSearchParams(location.search).get('mode') !== 'server-demo';
+
 export class ApiError extends Error {
   constructor(message: string, public status: number, public code: string) { super(message); }
 }
 
-export async function api<T>(path: string, options: RequestInit = {}): Promise<T> {
+export async function api<T>(path: string, options: RequestInit = {}, timeoutMs = 30000): Promise<T> {
+  if (usesDeviceWardrobe && !path.startsWith('/public/')) {
+    if (!window.LocalWardrobe) throw new Error('本机衣橱未加载，请刷新页面。');
+    return await window.LocalWardrobe.request(path, options) as T;
+  }
+  return serverApi<T>(path, options, timeoutMs);
+}
+
+export async function serverApi<T>(path: string, options: RequestInit = {}, timeoutMs = 30000): Promise<T> {
   const controller = new AbortController();
-  const timer = window.setTimeout(() => controller.abort(), 30000);
+  const timer = window.setTimeout(() => controller.abort(), timeoutMs);
   try {
     const headers = new Headers(options.headers);
     if (options.body && !(options.body instanceof FormData)) headers.set('Content-Type', 'application/json');

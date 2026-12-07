@@ -10,7 +10,7 @@ from app.main import create_app
 
 @pytest.fixture
 def settings(tmp_path):
-    return Settings(data_dir=tmp_path / "data")
+    return Settings(data_dir=tmp_path / "data", seed_demo_wardrobe=False, enable_server_demo=True)
 
 
 @pytest.fixture

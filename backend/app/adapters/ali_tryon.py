@@ -1,7 +1,7 @@
 """阿里云 AiTryOn 虚拟试穿实现（电商经营助手 Aidge）。
 
-render()：本地衣服图 → OSS 公网 URL → AiTryOn（官方模特模板 + 衣服图）→ 结果图存 output_path。
-规则：请求超时 30s 抛 TimeoutError；单次 ≤6 件；多件试穿先合成 ≤2 张白底拼图。
+render()：本地衣服图 → OSS 临时签名 URL → AiTryOn（官方模特模板 + 衣服图）→ 结果图存 output_path。
+规则：单次 ≤6 件；多件试穿先合成 ≤2 张白底拼图。
 """
 import hashlib
 import json
@@ -49,13 +49,20 @@ class AliTryon:
         self.uploader = OSSUploader(settings)
 
     def render(self, image_paths, output_path, reference_path=None, gender="female", categories=None):
+        self._render(image_paths, output_path, gender, categories, self.uploader.upload)
+
+    def render_temporary(self, image_paths, output_path, *, gender, categories):
+        with self.uploader.temporary_uploads() as upload:
+            self._render(image_paths, output_path, gender, categories, upload)
+
+    def _render(self, image_paths, output_path, gender, categories, upload):
         template = self.model_template_male if gender == "male" else self.model_template_female
         if not template:
             raise RuntimeError("未配置模特模板 URL")
         paths = list(image_paths)
         if len(paths) > self.max_items:
             raise ValueError(f"试衣最多支持 {self.max_items} 件衣物")
-        cloth_urls = self._cloth_urls(paths)
+        cloth_urls = self._cloth_urls(paths, upload)
         cloth_type = self._cloth_type(categories)
         payload = {
             "ModelImageUrl": template,
@@ -76,14 +83,14 @@ class AliTryon:
                 types.append(t)
         return ",".join(types)
 
-    def _cloth_urls(self, paths):
+    def _cloth_urls(self, paths, upload):
         # 多件试穿 ≤2 张图：≤2 件逐张上传，>2 件合成 2 张白底拼图。
         if len(paths) <= 2:
-            return [self.uploader.upload(p) for p in paths]
+            return [upload(p) for p in paths]
         half = (len(paths) + 1) // 2
-        return [self._upload_collage(paths[:half]), self._upload_collage(paths[half:])]
+        return [self._upload_collage(paths[:half], upload), self._upload_collage(paths[half:], upload)]
 
-    def _upload_collage(self, paths):
+    def _upload_collage(self, paths, upload):
         thumbs = [_thumb(p) for p in paths]
         w = sum(t.width for t in thumbs) + 20 * (len(thumbs) + 1)
         h = max(t.height for t in thumbs) + 40
@@ -96,7 +103,7 @@ class AliTryon:
             canvas.save(f.name, "JPEG", quality=90)
             tmp = Path(f.name)
         try:
-            return self.uploader.upload(tmp)
+            return upload(tmp)
         finally:
             tmp.unlink(missing_ok=True)
 

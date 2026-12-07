@@ -44,6 +44,9 @@
 
 .world .world-island span { background:linear-gradient(#fff,#deefff 68%,#c9d4f6); }
 .world .world-invite button { background:linear-gradient(145deg,#fff4be,#ffd5a7 48%,#e5b7ed); }
+.world .world-invite-actions { display:flex; justify-content:center; flex-wrap:wrap; gap:8px; }
+.world .world-invite-actions button { padding-inline:clamp(14px,2.25vw,34px); }
+.world .world-invite-actions .world-upload { background:#f0f5ff; border-color:white; color:#333968; box-shadow:none; }
 .world .ice-drift { position:absolute; inset:0; overflow:hidden; pointer-events:none; }
 .ice-drift img { position:absolute; width:clamp(48px,9vw,135px); left:3%; bottom:13%; animation:ice-float 9s ease-in-out infinite alternate; }
 .ice-drift img + img { width:5%; left:87%; bottom:18%; animation-delay:-4s; }

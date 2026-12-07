@@ -14,4 +14,4 @@ cd "$task_root/frontend"
 npm run build
 cd "$task_root/backend"
 printf '\n衣衫有你：http://127.0.0.1:%s\n接口文档：http://127.0.0.1:%s/docs\n按 Ctrl+C 停止服务。\n\n' "${YISHAN_PORT:-8000}" "${YISHAN_PORT:-8000}"
-exec "$task_python" -m uvicorn app.main:app --host 127.0.0.1 --port "${YISHAN_PORT:-8000}"
+YISHAN_DEV_ENV_FILE="$task_root/.env" exec "$task_python" -m uvicorn app.main:app --host 127.0.0.1 --port "${YISHAN_PORT:-8000}"

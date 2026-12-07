@@ -11,7 +11,7 @@ from .adapters import providers
 from .common import fail, ok, owned
 from .config import ROOT, Settings
 from .db import connect, initialize
-from .routers import avatar, clothes, outfits, stories, story_generations, stylist, tryon
+from .routers import avatar, clothes, device_tryon, outfits, public_tryon, public_wardrobe, stories, story_generations, stylist, tryon
 from .schemas import Envelope, ErrorEnvelope
 
 
@@ -25,9 +25,10 @@ def create_app(settings: Settings | None = None):
 
     app = FastAPI(title="衣衫有你 API", version="1.0.0", lifespan=lifespan,
                   responses={status: {"model": ErrorEnvelope} for status in (400, 404, 409, 413, 415, 422, 500, 502, 504)},
-                  description="本地单用户演示；衣物和故事真实保存；AI 服务均为 Mock。所有业务路径以 /api 开头。")
+                  description="本地单用户演示，支持保存衣物和故事。AI 服务默认使用 Mock。所有业务路径以 /api 开头。")
     app.state.settings = settings
     app.state.providers = providers(settings)
+    app.state.device_tryon_jobs = device_tryon.DeviceTryOnJobs()
 
     @app.exception_handler(HTTPException)
     async def http_error(request, exc):
@@ -58,9 +59,15 @@ def create_app(settings: Settings | None = None):
     def health():
         with connect(settings) as db:
             db.execute("SELECT 1").fetchone()
-        return ok({"status": "ok", "mode": "local-single-user", "providers": {"recognition": settings.recognition_provider, "stylist": settings.stylist_provider, "tryon": settings.tryon_provider, "story": settings.story_provider}, "max_upload_mb": settings.max_upload_mb, "chat_rounds": settings.chat_rounds})
+        return ok({
+            "status": "ok",
+            "mode": "local-single-user" if settings.enable_server_demo else "public-wardrobe",
+            "providers": {"recognition": settings.recognition_provider, "stylist": settings.stylist_provider, "tryon": settings.tryon_provider, "story": settings.story_provider},
+            "max_upload_mb": settings.max_upload_mb,
+            "chat_rounds": settings.chat_rounds,
+            "tryon_max_items": getattr(app.state.providers["tryon"], "max_items", None),
+        })
 
-    @app.get("/api/media/{ref}", tags=["图片"])
     def media(ref: str):
         with connect(settings) as db:
             record = owned(db, "media", ref)
@@ -69,8 +76,13 @@ def create_app(settings: Settings | None = None):
             fail(404, "NOT_FOUND", "图片不存在")
         return FileResponse(path, media_type=record["mime"])
 
-    for router in (avatar.router, clothes.router, outfits.router, stories.router, story_generations.router, stylist.router, tryon.router):
-        app.include_router(router, default_response_class=JSONResponse)
+    app.include_router(public_wardrobe.router, default_response_class=JSONResponse)
+    app.include_router(public_tryon.router, default_response_class=JSONResponse)
+    app.include_router(device_tryon.router, default_response_class=JSONResponse)
+    if settings.enable_server_demo:
+        app.add_api_route("/api/media/{ref}", media, methods=["GET"], tags=["图片"])
+        for router in (avatar.router, clothes.router, outfits.router, stories.router, story_generations.router, stylist.router, tryon.router):
+            app.include_router(router, default_response_class=JSONResponse)
 
     # 构建后的 React 由后端同源提供；开发模式由 Vite 代理 /api。
     dist = ROOT / "frontend" / "dist"

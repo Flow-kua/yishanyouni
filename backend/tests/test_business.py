@@ -1,11 +1,15 @@
 import json
 from concurrent.futures import ThreadPoolExecutor
 from io import BytesIO
+from urllib.error import HTTPError
 
 import pytest
 from fastapi.testclient import TestClient
 
 from app.adapters.ali_tryon import AliTryon
+from app.adapters.glm import GlmRecognition
+from app.adapters.glm_story import GlmStory
+from app.adapters.glm_stylist import GlmStylist
 from app.db import connect, now, uid
 from app.config import Settings
 from app.main import create_app
@@ -136,7 +140,16 @@ def test_aidge_reads_json_success(settings, monkeypatch):
 def test_aidge_rejects_oversized_tryon_without_removing_outfit(client, settings, monkeypatch):
     ids = [garment(client)["id"] for _ in range(7)]
     saved = outfit(client, ids, key="aidge-item-limit")
-    monkeypatch.setitem(client.app.state.providers, "tryon", AliTryon(settings))
+    mock = client.app.state.providers["tryon"]
+    adapter = AliTryon(settings)
+    received = []
+
+    def render(images, destination, *, gender, categories):
+        received.append((len(images), gender, categories))
+        return mock.render(images, destination, gender=gender, categories=categories)
+
+    monkeypatch.setattr(adapter, "render", render)
+    monkeypatch.setitem(client.app.state.providers, "tryon", adapter)
 
     response = client.post("/api/tryon/tasks", json={"outfit_id": saved["id"]})
 
@@ -145,6 +158,24 @@ def test_aidge_rejects_oversized_tryon_without_removing_outfit(client, settings,
     reloaded = client.get(f"/api/outfits/{saved['id']}").json()["data"]
     assert [item["clothing_id"] for item in reloaded["items"]] == ids
     assert reloaded["tryon_task"] is None
+    assert client.get("/api/health").json()["data"]["tryon_max_items"] == 6
+
+    foreign_id = garment(client)["id"]
+    invalid = client.post("/api/tryon/tasks", json={"outfit_id": saved["id"], "clothing_ids": [foreign_id]})
+    assert invalid.status_code == 422
+    assert invalid.json()["error"]["code"] == "INVALID_TRYON_SELECTION"
+
+    selected = ids[1:7]
+    valid = client.post("/api/tryon/tasks", json={
+        "outfit_id": saved["id"], "gender": "male", "clothing_ids": selected,
+    })
+    assert valid.status_code == 202
+    tid = valid.json()["data"]["id"]
+    task = client.get(f"/api/tryon/tasks/{tid}").json()["data"]
+    assert (task["status"], task["gender"], task["clothing_ids"]) == ("succeeded", "male", selected)
+    assert received[0][:2] == (6, "male")
+    final_outfit = client.get(f"/api/outfits/{saved['id']}").json()["data"]
+    assert [item["clothing_id"] for item in final_outfit["items"]] == ids
 
 
 def test_tryon_timeout_marks_failed_without_exception_details(client):
@@ -197,6 +228,35 @@ def test_invalid_provider_recommendation_and_timeout(client):
     assert "内部错误" not in response.text
 
 
+def test_glm_authentication_failure_is_visible_in_all_three_flows(client, monkeypatch):
+    saved = outfit(client)
+    sid = saved["story"]["id"]
+    providers = client.app.state.providers
+    providers["recognition"] = GlmRecognition("test-key")
+    providers["stylist"] = GlmStylist("test-key")
+    providers["story"] = GlmStory("test-key")
+
+    def reject(req, **_kwargs):
+        raise HTTPError(req.full_url, 401, "upstream private details", {}, None)
+
+    monkeypatch.setattr("app.adapters.chat_completion.request.urlopen", reject)
+    message = "智谱 API Key 验证失败，请检查服务配置"
+
+    draft = upload(client)
+    assert draft["status"] == "failed"
+    assert draft["error"].startswith(message)
+
+    response = client.post("/api/stylist/recommend", json={"text": "通勤"})
+    assert response.status_code == 502
+    assert response.json()["error"]["code"] == "PROVIDER_AUTH_FAILED"
+    assert response.json()["message"] == message
+
+    generation_id = client.post(f"/api/stories/{sid}/generations").json()["data"]["id"]
+    story = client.get(f"/api/story-generations/{generation_id}").json()["data"]
+    assert story["status"] == "failed"
+    assert story["error"] == message
+
+
 def test_owner_boundary_and_controlled_media(client, settings):
     foreign = uid()
     with connect(settings) as db:
@@ -214,7 +274,10 @@ def test_restart_persistence_and_interrupted_task_recovery(client, settings):
     client.patch(f'/api/stories/{o["story"]["id"]}', json={"title": "重启记忆", "content": "依然存在", "date": "2026-12-02"})
     tid = uid()
     with connect(settings) as db:
-        db.execute("INSERT INTO tryon_tasks VALUES (?,?,?,?,?,?,?,?,?,?)", (tid, "local-demo", o["id"], "processing", "mock", 1, None, None, now(), now()))
+        db.execute(
+            "INSERT INTO tryon_tasks (id, owner_id, outfit_id, status, provider, is_mock, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?)",
+            (tid, "local-demo", o["id"], "processing", "mock", 1, now(), now()),
+        )
     with TestClient(create_app(settings)) as restarted:
         assert restarted.get("/api/clothes").json()["data"][0]["id"] == c["id"]
         assert restarted.get(c["image_url"]).status_code == 200

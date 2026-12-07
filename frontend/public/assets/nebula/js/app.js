@@ -15,6 +15,8 @@
 
   var CATEGORIES = ["全部", "上衣", "下装", "鞋", "帽子", "外套", "配饰", "袜子", "连衣裙", "其他"];
   var HOLD_MS = 620;
+  var params = new URLSearchParams(location.search);
+  var requestedCoreId = params.get("core");
 
   var state = {
     clothes: [],
@@ -22,6 +24,7 @@
     loading: true,
     failed: null,
     currentOutfit: null,
+    lastCoreId: null,
     applying: false,
     tryonToken: 0,
     holdTimer: null,
@@ -35,6 +38,7 @@
     storyTryon: false,
     tryonReady: null,
     detailToken: 0,
+    detailClothId: null,
     ai: { open: false, token: 0, contextKey: "", baseIds: [], schemes: [] },
   };
 
@@ -98,6 +102,10 @@
     if (!modal) return;
     modal.classList.remove("is-open");
     modal.setAttribute("aria-hidden", "true");
+    if (id === "clothModal") {
+      state.detailClothId = null;
+      state.detailToken += 1;
+    }
     if (!$(".modal.is-open")) document.body.style.overflow = "";
     if (id === "tryonModal" && state.tryonReady) {
       var ready = state.tryonReady;
@@ -220,23 +228,17 @@
         '<p style="margin:0;font-size:10px;line-height:1.7;color:#98a1ba;max-width:360px">' + esc(message) + "</p>" +
         '<div style="display:flex;gap:8px;margin-top:4px">' +
           '<button type="button" class="modal-btn" id="retryClothes" style="height:34px">重试</button>' +
-          '<button type="button" class="modal-btn" id="localClothes" style="height:34px">使用本地演示数据</button>' +
         "</div>" +
       "</div>";
     var retry = $("#retryClothes");
-    var local = $("#localClothes");
     if (retry) retry.addEventListener("click", loadClothes);
-    if (local) local.addEventListener("click", function () {
-      window.Api.useDemo();
-      loadClothes();
-      toast("info", "已切换到本地演示数据", "点按卡片仍可体验完整星云流程。");
-    });
   }
 
   async function loadClothes() {
     state.loading = true;
     state.failed = null;
     $("#navNebula").disabled = true;
+    updateApiPill();
     renderSkeletons(8);
     try {
       var list = await window.Api.listClothes();
@@ -248,6 +250,16 @@
       renderFilters();
       renderClothes();
       updateApiPill();
+      await restoreOutfit();
+      if (requestedCoreId && !(state.currentOutfit && params.get("view") === "preview")) {
+        var requested = window.Wardrobe.byId[requestedCoreId];
+        requestedCoreId = null;
+        if (requested) {
+          openNebula(requested);
+        } else {
+          toast("error", "没有找到这件衣物", "请从衣橱重新选择星云核心。");
+        }
+      }
     } catch (err) {
       state.loading = false;
       state.failed = err;
@@ -314,12 +326,46 @@
     openClothDetail(card.getAttribute("data-id"));
   }
 
+  function updateRoute(values) {
+    function update(query) {
+      Object.keys(values).forEach(function (key) {
+        if (values[key]) query.set(key, values[key]);
+        else query.delete(key);
+      });
+    }
+    var frameUrl = new URL(location.href);
+    update(frameUrl.searchParams);
+    if (frameUrl.href !== location.href) {
+      window.history.replaceState(window.history.state, "", frameUrl);
+    }
+    if (window.parent === window || params.get("layout") !== "full") return;
+    try {
+      var pageUrl = new URL(window.parent.location.href);
+      var route = pageUrl.hash.split("?", 2);
+      if (route[0] !== "#nebula") return;
+      var query = new URLSearchParams(route[1]);
+      update(query);
+      var search = query.toString();
+      pageUrl.hash = route[0] + (search ? "?" + search : "");
+      // 只更新当前历史条目，保持 iframe 和画布状态。
+      if (pageUrl.href !== window.parent.location.href) {
+        window.parent.history.replaceState(window.parent.history.state, "", pageUrl);
+      }
+    } catch (error) {
+      if (error.name !== "SecurityError") throw error;
+    }
+  }
+
   function openNebula(item, preset) {
     if (!window.Nebula) {
       toast("error", "星云组件尚未就绪", "请确认 js/nebula.js 已正确加载。");
       return;
     }
+    if (!item || window.Nebula.isOpen()) return;
     window.Nebula.open(item, preset);
+    requestedCoreId = null;
+    state.lastCoreId = item.id;
+    updateRoute({ core: item.id, view: null });
   }
 
   /* ------------------------------------------------------------
@@ -341,15 +387,56 @@
     }).join("") + "</div>";
   }
 
+  function previewRecord(saved, draft) {
+    var items = draft ? draft.items : saved.items.map(function (item) {
+      return Object.assign({}, window.Wardrobe.byId[item.clothing_id], item, { id: item.clothing_id });
+    });
+    return {
+      id: saved.id,
+      coreId: items[0].id,
+      style: saved.style,
+      items: items,
+      tags: draft ? draft.tags : null,
+      story: saved.story,
+      tryonTask: saved.tryon_task,
+    };
+  }
+
+  async function restoreOutfit() {
+    var id = new URLSearchParams(location.search).get("outfit");
+    if (!id || state.currentOutfit || window.Api.getMode() !== "live") return;
+    try {
+      state.currentOutfit = previewRecord(await window.Api.getOutfit(id));
+      state.lastCoreId = window.Wardrobe.byId[requestedCoreId] ? requestedCoreId : state.currentOutfit.coreId;
+      renderPreview(state.currentOutfit);
+    } catch (err) {
+      toast("error", "这套穿搭没有载入", err.message, [{
+        label: "重试",
+        onClick: restoreOutfit,
+      }]);
+    }
+  }
+
+  function updateTryonButton() {
+    var button = $("#tryonBtn");
+    var task = state.currentOutfit && state.currentOutfit.tryonTask;
+    var labels = { pending: "查看试衣进度", processing: "查看试衣进度", succeeded: "查看试衣效果", failed: "重试试衣" };
+    button.disabled = !state.currentOutfit;
+    button.classList.remove("is-loading");
+    $(".btn-label", button).textContent = window.Api.isDevice()
+      ? (task && task.status === "succeeded" ? "查看搭配预览" : "生成搭配预览")
+      : (task ? labels[task.status] || "去试衣" : "去试衣");
+  }
+
   function renderPreview(outfit) {
     var body = $("#previewBody");
     var count = $("#previewCount");
-    var btn = $("#tryonBtn");
     var editBtn = $("#editOutfitBtn");
     var clearBtn = $("#clearOutfitBtn");
     var links = $("#previewLinks");
     var styleBox = $("#previewStyle");
     var styleTags = $("#previewStyleTags");
+    var viewLink = $("#viewOutfitLink");
 
     if (!outfit || !outfit.items || !outfit.items.length) {
       body.innerHTML =
@@ -364,7 +451,7 @@
           '<span class="preview-empty-tag">长按衣物 · 唤起星云</span>' +
         "</div>";
       count.textContent = "0 件";
-      btn.disabled = true;
+      updateTryonButton();
       links.hidden = true;
       editBtn.hidden = true;
       clearBtn.hidden = true;
@@ -388,13 +475,13 @@
       "</div>";
     }).join("") + "</div>";
     html += '<div class="preview-total"><span>本次搭配共 <b>' + items.length + "</b> 件</span><span>" +
-      (outfit.is_mock || window.Api.getMode() === "mock" ? "本地演示" : "已同步") + "</span></div>";
+      (window.Api.isDevice() ? "仅本机" : window.Api.getMode() === "mock" ? "本地演示" : "已同步") + "</span></div>";
 
     body.innerHTML = html;
     count.textContent = items.length + " 件";
-    btn.disabled = false;
-    btn.classList.remove("is-loading");
-    $(".btn-label", btn).textContent = "发起试衣";
+    updateTryonButton();
+    viewLink.hidden = window.Api.getMode() !== "live";
+    viewLink.href = "/#memories?" + new URLSearchParams({ outfit: outfit.id }).toString();
     links.hidden = false;
     editBtn.hidden = false;
     clearBtn.hidden = false;
@@ -413,6 +500,7 @@
     var previous = state.currentOutfit;
     if (!previous) return;
     state.currentOutfit = null;
+    updateRoute({ outfit: null, view: null });
     state.tryonToken++;
     state.tryonReady = null;
     state.storyOutfitId = null;
@@ -426,6 +514,7 @@
       label: "撤销",
       onClick: function () {
         state.currentOutfit = previous;
+        if (window.Api.getMode() === "live") updateRoute({ outfit: previous.id, view: "preview" });
         renderPreview(previous);
         toast("success", "已恢复搭配", "这套搭配重新回到预览里。");
       },
@@ -481,8 +570,8 @@
         "</div>" +
       "</div>";
     $("#clothModalFoot").textContent = live
-      ? "属性来自 D 的实时衣物档案，与 A 识别结果同步。"
-      : "本地演示档案；接入后端后从衣物详情接口读取。";
+      ? "属性来自实时衣物档案。点「完成」，以这件衣物作为核心进入星云。"
+      : "当前为演示档案。点「完成」，以这件衣物作为核心进入星云。";
     var badge = $("#clothModeBadge");
     badge.textContent = live ? "LIVE" : "MOCK";
     badge.classList.toggle("is-live", live);
@@ -520,6 +609,7 @@
       toast("error", "没有找到这件衣物", "它可能已经不在衣橱里了。");
       return;
     }
+    state.detailClothId = item.id;
     var token = ++state.detailToken;
     var p = item.palette || {};
     var body = $("#clothDetailBody");
@@ -550,24 +640,22 @@
       var ids = draft.items.map(function (i) { return i.id; });
       var saved = await window.Api.saveOutfit(ids, draft.style);
       window.Nebula.forgetDraft(draft.core.id);
-      var record = {
-        id: (saved && saved.id) || "outfit-" + Date.now(),
-        style: draft.style,
-        coreId: draft.core.id,
-        items: draft.items,
-        tags: draft.tags,
-        is_mock: (saved && saved.is_mock) || window.Api.getMode() === "mock",
-        story: (saved && saved.story) || null,
-        savedAt: Date.now(),
-      };
+      var record = previewRecord(saved, draft);
       state.currentOutfit = record;
+      if (window.Api.getMode() === "live") updateRoute({ outfit: record.id, view: "preview" });
       state.tryonReady = null;
       state.storyTryon = false;
       state.ai.schemes = [];
       state.ai.contextKey = "";
       closeAIFloat();
       renderPreview(record);
-      toast("success", "搭配已应用到预览", "已同步右侧画布，可以继续发起试衣。");
+      if (window.Api.getMode() === "mock") {
+        toast("success", "演示搭配已生成", "这套搭配只保留在本次离线演示。");
+      } else {
+        toast("success", "穿搭已保存", window.Api.isDevice()
+          ? "已存到此浏览器。可以先生成试衣效果，再决定是否公开。"
+          : "可以继续试衣或查看这套穿搭。");
+      }
       setTimeout(function () {
         var panel = $("#previewPanel");
         if (panel && panel.scrollIntoView) panel.scrollIntoView({ behavior: "smooth", block: "nearest" });
@@ -778,7 +866,8 @@
     state.storyBusy = false;
     state.storyTryon = true;
     var core = window.Wardrobe.byId[outfit.coreId] || outfit.items[0];
-    $("#storyInviteOutfit").textContent = "试衣已经完成。以「" + core.name + "」为核心的 " + outfit.items.length + " 件搭配，留下一句感想，或这次跳过。";
+    $("#storyInviteOutfit").textContent = "搭配预览已完成。" +
+      "以「" + core.name + "」为核心的 " + outfit.items.length + " 件搭配，留下一句感想，或这次跳过。";
     $("#storyHint").value = "";
     var imageOption = $("#storyWithImage");
     imageOption.checked = true;
@@ -808,7 +897,8 @@
       "<h3>" + esc(story.title || "搭配手记") + "</h3>" +
       "<p>" + esc(story.content || "").replace(/\n/g, "<br/>") + "</p>" +
       '<div class="story-card-tags">' + tags.map(function (t) { return "<span>" + esc(t) + "</span>"; }).join("") + "</div></div>";
-    $("#storySavedNote").textContent = "已与「" + (core ? core.name : "这套搭配") + "」一起存入搭配记忆" + (mock ? " · 本地演示" : " · 已同步接口");
+    $("#storySavedNote").textContent = window.Api.getMode() === "mock"
+      ? "故事仅保留在本次离线演示。" : "故事已和「" + (core ? core.name : "这套搭配") + "」一同存入穿搭记忆。";
   }
 
   async function generateStoryCard() {
@@ -852,7 +942,7 @@
       closeModal("storyInviteModal");
       renderStoryCard(story);
       openModal("storyCardModal");
-      toast("success", "故事卡片已生成", "已和这套穿搭一起存入搭配记忆。");
+      toast("success", "故事卡片已生成", $("#storySavedNote").textContent);
     } catch (err) {
       var fe = window.Api.friendlyError(err, { raw: true });
       toast("error", "故事卡片没有生成", fe.text, fe.retry ? [{
@@ -902,7 +992,7 @@
       "</div>"
     );
     var again = $("#tryonAgain");
-    if (again) again.addEventListener("click", startTryOn);
+    if (again) again.addEventListener("click", function () { startTryOn(true); });
   }
 
   function renderTryonError(err) {
@@ -921,7 +1011,7 @@
       "</div>"
     );
     var retry = $("#tryonRetry");
-    if (retry) retry.addEventListener("click", startTryOn);
+    if (retry) retry.addEventListener("click", function () { startTryOn(true); });
   }
 
   function tryonTaskError(value) {
@@ -932,11 +1022,12 @@
     return "试衣任务失败。";
   }
 
-  async function startTryOn() {
+  async function startTryOn(regenerate) {
     if (!state.currentOutfit) {
       toast("error", "还没有搭配", "先在星云里完成一套搭配，再发起试衣。");
       return;
     }
+    var outfit = state.currentOutfit;
     var token = ++state.tryonToken;
     state.tryonReady = null;
     closeAIFloat();
@@ -949,8 +1040,10 @@
     $(".btn-label", btn).textContent = "试衣中…";
 
     try {
-      var task = await window.Api.createTryOn(state.currentOutfit.id);
+      var task = !regenerate && outfit.tryonTask && outfit.tryonTask.status !== "failed"
+        ? outfit.tryonTask : await window.Api.createTryOn(outfit.id);
       if (token !== state.tryonToken) return;
+      outfit.tryonTask = task;
       if (task.status === "failed") {
         throw new window.Api.ApiError(tryonTaskError(task.error), 502, "tryon_failed");
       }
@@ -962,6 +1055,7 @@
         });
       }
       if (token !== state.tryonToken) return;
+      outfit.tryonTask = latest;
       if (latest.status === "failed") {
         throw new window.Api.ApiError(tryonTaskError(latest.error), 502, "tryon_failed");
       }
@@ -974,11 +1068,41 @@
       toast("error", "试衣没有完成", fe.text);
     } finally {
       if (token === state.tryonToken) {
-        btn.classList.remove("is-loading");
-        btn.disabled = !state.currentOutfit;
-        $(".btn-label", btn).textContent = "发起试衣";
+        updateTryonButton();
       }
     }
+  }
+
+  function openTryOn() {
+    var outfit = state.currentOutfit;
+    if (!outfit) return;
+    if (window.Api.getMode() === "mock") {
+      startTryOn(false);
+    } else if (window.parent !== window && params.get("layout") === "full") {
+      window.parent.postMessage({ type: "yishan:open-tryon", outfitId: outfit.id }, location.origin);
+    } else {
+      window.top.location.href = "/#memories?" + new URLSearchParams({ outfit: outfit.id }).toString();
+    }
+  }
+
+  function syncTryOn(event) {
+    if (event.origin !== location.origin || event.source !== window.parent) return;
+    var message = event.data;
+    var outfit = state.currentOutfit;
+    if (!outfit || !message || message.outfitId !== outfit.id) return;
+    if (message.type !== "yishan:tryon-updated" && message.type !== "yishan:write-story") return;
+    window.Api.getOutfit(outfit.id).then(function (saved) {
+      if (state.currentOutfit !== outfit) return;
+      outfit.story = saved.story;
+      outfit.tryonTask = saved.tryon_task;
+      updateTryonButton();
+      if (message.type === "yishan:write-story") openStoryInvite();
+    }).catch(function (err) {
+      toast("error", "试衣状态未更新", err.message, [{
+        label: "重试",
+        onClick: function () { syncTryOn(event); },
+      }]);
+    });
   }
 
   /* ------------------------------------------------------------
@@ -991,37 +1115,51 @@
     if (!pill) return;
     var mode = window.Api.getMode();
     pill.classList.remove("is-live", "is-loading");
-    if (mode === "live") {
+    if (mode === "mock") {
+      text.textContent = "离线演示";
+      foot.textContent = "MOCK MODE";
+    } else if (state.loading || state.failed) {
+      text.textContent = state.loading ? "连接中" : "连接失败";
+      pill.classList.toggle("is-loading", state.loading);
+      foot.textContent = state.loading ? "正在连接" : "连接失败";
+    } else if (window.Api.isDevice()) {
+      pill.classList.add("is-live");
+      text.textContent = "本机衣橱";
+      foot.textContent = "仅此浏览器";
+    } else {
       pill.classList.add("is-live");
       text.textContent = "实时接口";
       foot.textContent = "LIVE API";
-    } else {
-      text.textContent = state.loading ? "连接中" : "本地演示";
-      if (state.loading) pill.classList.add("is-loading");
-      foot.textContent = "MOCK MODE";
     }
     var status = $("#helpStatus");
     if (status) {
-      var info = window.Api.info();
-      status.textContent = mode === "live"
-        ? "当前已连接后端：" + info.base + "（页面通过 ?api= 可切换地址）"
-        : "当前为本地演示模式：未探测到后端 " + info.base + "，数据与 AI 建议均在浏览器内模拟。";
+      status.textContent = mode === "mock" ? "衣物和生成结果仅保留在本次演示。"
+        : state.failed ? "衣橱接口连接失败，请在衣物列表重试。"
+        : state.loading ? "正在读取衣橱。" : window.Api.isDevice() ? "当前穿搭只保存在此浏览器。" : "当前使用项目衣橱。";
     }
   }
 
   function bindShell() {
     $("#navNebula").addEventListener("click", function () {
-      var core = (state.currentOutfit && window.Wardrobe.byId[state.currentOutfit.coreId]) ||
-        state.clothes[0];
-      if (core) openNebula(core, state.currentOutfit ? {
-        selectedIds: state.currentOutfit.items.map(function (i) { return i.id; }),
-        style: state.currentOutfit.style,
+      var outfit = state.currentOutfit;
+      var core = window.Wardrobe.byId[state.lastCoreId] ||
+        (outfit && window.Wardrobe.byId[outfit.coreId]) || state.clothes[0];
+      if (core) openNebula(core, outfit && outfit.coreId === core.id ? {
+        selectedIds: outfit.items.map(function (i) { return i.id; }),
+        style: outfit.style,
       } : null);
     });
+    $("#clothConfirm").addEventListener("click", function () {
+      var item = window.Wardrobe.byId[state.detailClothId];
+      closeModal("clothModal");
+      if (!item) {
+        toast("error", "没有找到这件衣物", "它可能已经不在衣橱里了。");
+        return;
+      }
+      openNebula(item);
+    });
     $("#apiPill").addEventListener("click", function () {
-      var info = window.Api.info();
-      toast("info", info.mode === "live" ? "实时接口已连接" : "本地演示模式",
-        "接口地址：" + info.base + (info.isFile ? "。当前以 file:// 打开，已自动使用本地数据。" : "。"));
+      toast(state.failed ? "error" : "info", $("#apiPillText").textContent, $("#helpStatus").textContent);
     });
     $("#helpBtn").addEventListener("click", function () { updateApiPill(); openModal("helpModal"); });
     document.addEventListener("click", function (e) {
@@ -1037,7 +1175,7 @@
       var id = map[closer.getAttribute("data-close")];
       if (id) closeModal(id);
     });
-    $("#tryonBtn").addEventListener("click", startTryOn);
+    $("#tryonBtn").addEventListener("click", openTryOn);
     $("#clearOutfitBtn").addEventListener("click", clearCurrentOutfit);
     $("#aiFloatClose").addEventListener("click", closeAIFloat);
     $("#aiFloatBody").addEventListener("click", function (e) {
@@ -1054,13 +1192,19 @@
     });
     $("#editOutfitBtn").addEventListener("click", function () {
       if (!state.currentOutfit) return;
-      var core = window.Wardrobe.byId[state.currentOutfit.coreId] || state.currentOutfit.items[0];
+      var items = state.currentOutfit.items.map(function (item) { return window.Wardrobe.byId[item.id]; }).filter(Boolean);
+      if (!items.length) {
+        toast("info", "这套穿搭的衣物已移出衣橱", "历史记录仍可在穿搭记忆查看。");
+        return;
+      }
+      var core = items[0];
       openNebula(core, {
-        selectedIds: state.currentOutfit.items.map(function (i) { return i.id; }),
+        selectedIds: items.map(function (item) { return item.id; }),
         style: state.currentOutfit.style,
       });
     });
     $("#filterChips").addEventListener("click", function (e) {
+      if (state.loading || state.failed) return;
       var btn = e.target.closest("button[data-filter]");
       if (!btn) return;
       state.filter = btn.getAttribute("data-filter");
@@ -1123,22 +1267,23 @@
   /* ------------------------------------------------------------
      启动
      ------------------------------------------------------------ */
-  async function boot() {
-    document.body.classList.toggle("is-embedded", window.parent !== window);
+  function boot() {
+    document.body.classList.toggle("is-embedded", window.parent !== window && params.get("layout") !== "full");
     paintAllStars();
     bindShell();
-    updateApiPill();
-    try { await window.Api.probe(); } catch (e) {}
-    updateApiPill();
-    loadClothes();
+    window.addEventListener("message", syncTryOn);
     if (window.Nebula && window.Nebula.init) {
       window.Nebula.init({
         onApply: applyDraft,
         onAI: openAIFloat,
-        onClose: closeAIFloat,
+        onClose: function (closed) {
+          closeAIFloat();
+          if (closed && state.currentOutfit && window.Api.getMode() === "live") updateRoute({ view: "preview" });
+        },
         onEdit: function (item) { openNebula(item); },
       });
     }
+    loadClothes();
   }
 
   window.UI = { toast: toast, openModal: openModal, closeModal: closeModal, esc: esc };

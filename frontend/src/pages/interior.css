@@ -20,7 +20,7 @@
 .inside .is-heading p{margin:3px 0;color:white;text-shadow:0 1px 5px #17294d}
 .inside .is-atmosphere{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:-1}
 .inside .is-atmosphere::before,.inside .is-atmosphere::after{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 30% 4%,#63ffe626,transparent 50%);animation:is-glimmer 9s ease-in-out infinite alternate}
-.inside .is-atmosphere::after{background:radial-gradient(circle,#fff 1px,transparent 2px) 0 0/139px 113px;opacity:.32;animation:is-snow 20s linear infinite}
+.inside .is-atmosphere::after{inset:-140px -120px;background:radial-gradient(circle,#fff 1px,transparent 2px) 140px 120px/139px 113px;opacity:.32;animation:is-snow 20s linear infinite}
 .inside .is-landscape{pointer-events:none;position:absolute;left:0;top:140px;width:38%;height:min(66vh,650px);display:grid;align-items:center}
 .inside .is-building{width:100%;height:100%;object-fit:contain;animation:is-breathe 8s ease-in-out infinite}
 .inside .is-guide{position:absolute;bottom:-9%;left:24%;width:43%;max-width:230px;animation:guide-bob 3.8s ease-in-out infinite}
@@ -37,7 +37,8 @@
 .inside .is-windmill,.inside .is-pennants,.inside .is-fragments{position:absolute;color:#ffd781;text-shadow:0 0 8px white;font-style:normal;pointer-events:none}
 .inside .is-windmill{left:72%;top:32%;font-size:32px;animation:is-turn 12s linear infinite}
 .inside-nebula .is-content{margin:0;background:transparent;border:0;padding:0;box-shadow:none;position:relative;z-index:1}
-.inside-nebula .nebula-frame{display:block;width:100%;height:max(360px,calc(100svh - 200px));border:0;border-radius:22px;background:#dce9f6}
+.nebula-workspace{position:fixed;inset:0;background:#dce9f6}
+.nebula-workspace .nebula-frame{display:block;width:100%;height:100%;border:0}
 .inside-nebula .is-landscape{width:26%;height:44%;top:auto;bottom:0;left:0;opacity:.62}
 .inside-nebula .is-guide{bottom:0;left:12%;width:72%;max-width:128px}
 .inside-liukanshan .is-guide{width:36%;max-width:170px}
@@ -60,7 +61,7 @@
 @keyframes is-smoke{from{transform:translateY(8px) scale(.65);opacity:0}45%{opacity:.7}to{transform:translate(12px,-28px) scale(1.4);opacity:0}}
 @keyframes is-turn{to{transform:rotate(360deg)}}
 @keyframes is-glimmer{to{opacity:.45;transform:scaleX(.96)}}
-@keyframes is-snow{to{background-position:139px 113px}}
+@keyframes is-snow{to{transform:translate3d(139px,113px,0)}}
 @media(max-width:760px){.inside .is-stage{padding:16px 14px 35px;background-attachment:scroll}.inside .is-heading{gap:10px;align-items:flex-start;margin-bottom:8px}.inside .is-heading a{font-size:.8rem;padding:6px 9px;white-space:nowrap}.inside .is-heading h1{font-size:24px}.inside .is-heading h1 svg{width:21px}.inside .is-heading p{font-size:.78rem}.inside .is-landscape{position:relative;inset:auto;width:100%;height:172px}.inside .is-building{width:60%;justify-self:center}.inside .is-guide{width:110px;left:14%;bottom:0}.inside .is-content{margin:8px 0 0;padding:15px;border-radius:20px}.inside-nebula .nebula-layout,.inside .is-archive{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}.inside-nebula .assistant{grid-column:1}.inside .is-community-grid{grid-template-columns:1fr}.inside .is-community-grid aside{grid-template-columns:1fr 1fr}.inside .is-tools{gap:4px}.inside .is-bar{height:55px}.inside .is-windmill{left:60%}}
 @media(prefers-reduced-motion:reduce){.inside *,.inside *::before,.inside *::after{animation:none!important;transition:none!important}}
 .inside .is-view{display:flex;align-items:center;gap:9px;font-size:.8rem;flex-wrap:wrap}

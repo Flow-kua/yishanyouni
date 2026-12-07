@@ -41,6 +41,7 @@ export interface Clothing extends Attrs {
   color: string;
   image_ref: string;
   image_url: string;
+  recognition_provider?: string;
   deleted_at?: string | null;
 }
 
@@ -55,8 +56,28 @@ export interface Draft {
 }
 
 export interface Story { id: string; outfit_id: string; title: string; content: string; date: string; card_image_ref?: string | null; created_at: string; }
-export interface TryOnTask { id: string; outfit_id: string; status: 'pending' | 'processing' | 'succeeded' | 'failed'; provider: string; is_mock: boolean; result_url: string | null; error: string | null }
+export type TryOnGender = 'female' | 'male';
+export interface TryOnTask {
+  id: string;
+  outfit_id: string;
+  status: 'pending' | 'processing' | 'succeeded' | 'failed';
+  provider: string;
+  is_mock: boolean;
+  result_url: string | null;
+  error: string | null;
+  gender: TryOnGender | null;
+  clothing_ids: string[] | null;
+}
 export interface Outfit { id: string; created_at: string; style: string; items: (Clothing & { clothing_id: string })[]; story: Story | null; tryon_task: TryOnTask | null }
 export interface Message { role: 'user' | 'assistant'; content: string }
 export interface Recommendation { content: string; clothing_ids: string[]; reason: string; style: string; session_id: string; is_mock: boolean; sources: { title: string; url: string }[] }
-export interface Health { status: string; max_upload_mb: number; chat_rounds: number }
+export interface Health { status: string; max_upload_mb: number; chat_rounds: number; tryon_max_items: number | null }
+export interface PublicWardrobeEntry {
+  id: string;
+  kind: 'clothing' | 'outfit';
+  title: string;
+  image_url: string;
+  category: Category | null;
+  color: string | null;
+  is_tryon: boolean;
+}

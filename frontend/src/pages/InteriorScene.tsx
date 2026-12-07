@@ -9,7 +9,7 @@ const scenes = {
   liukanshan: ['刘看山的小窝', '走进雪屋，给今天的小山换个装扮', 'mountain'],
   nebula: ['穿搭星云', '在星云银河中，发现穿搭灵感', 'stars'],
   memories: ['穿搭记忆', '用穿搭，收藏生活中闪闪发光的瞬间', 'book'],
-  community: ['穿搭社区', '在极地小镇，遇见与你同频的穿搭伙伴', 'community'],
+  community: ['公开衣橱', '浏览主动分享的衣物和穿搭', 'community'],
 } as const;
 type Interior = keyof typeof scenes;
 
@@ -23,7 +23,6 @@ function Landscape({ page }: { page: Interior }) {
     <WalkingGuide className="is-guide" label="刘看山" />
   </div>;
 }
-
 export function InteriorScene({ page, navigate, children }: { page: Interior; navigate: (p: Page) => void; children: ReactNode }) {
   const [notices, setNotices] = useState(false);
   const [title, subtitle] = scenes[page];
@@ -41,10 +40,4 @@ export function InteriorScene({ page, navigate, children }: { page: Interior; na
       <Landscape page={page} /><section className="is-content" aria-label={title}>{children}</section>
     </main>
   </div>;
-}
-
-export function CommunityScene() {
-  return <div className="is-community-grid"><article><Icon name="hanger" size={27}/><h2>精选穿搭</h2><img className="is-market-art" src="/assets/ice-v2/islands/community.webp" alt="极地服装集市插画"/><p>社区正在筹备，开放后将在这里展示大家分享的穿搭。</p></article>
-    <aside><section><Icon name="stars"/><h2>热门话题</h2><p>开放后可浏览话题。</p></section><section><Icon name="community"/><h2>社区精选</h2><p>等待第一份穿搭分享。</p></section></aside>
-    <div className="is-market-status"><strong>穿搭时刻</strong><span>即将开放</span></div></div>;
 }

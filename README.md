@@ -25,24 +25,30 @@
 
 ## 当前进度
 
-目前提供可运行的本地单用户参考演示，衣物、图片、套装和故事支持持久化保存。
+当前支持浏览器私密衣橱和服务器公开衣橱。衣物、图片、套装和故事可以在同一浏览器继续查看。
 
 | 能力 | 当前状态 |
 | --- | --- |
-| 衣物上传、属性编辑与分类浏览 | 支持本地演示 |
+| 衣物录入、属性编辑与分类浏览 | 照片和属性保存在浏览器 |
 | 星云选择、套装保存与历史回看 | 支持本地演示 |
 | 故事卡片的手动编辑与保存 | 支持本地演示 |
-| 衣物识别与搭配建议 | Mock 演示 |
-| 虚拟试衣 | Mock 衣物拼图 |
-| AI 故事生成 / AI story generation | Mock 异步生成，支持可选 prompt / Asynchronous Mock generation with an optional prompt |
+| 衣物属性与搭配建议 | 手动填写衣物属性，按当前衣橱给出本机搭配建议 |
+| 搭配预览 | 本机生成衣物拼图 |
+| 故事草稿 | 支持用本机模板生成，之后可手动编辑 |
 | 刘看山虚拟形象 | 后续开发目标 |
-| 穿搭社区 | 建设中占位页面 |
+| 公开衣橱 | 主动分享衣物或穿搭预览，可从同一部署撤回 |
 
-识别、建议和试衣尚未接入真实 AI 服务。当前版本用于本地演示；多人使用和公开部署前，需要补齐身份认证、数据隔离与图片访问控制。
+默认模式把个人衣物、搭配、试衣效果和故事保存在当前浏览器。配置 Aidge 和 OSS 后，可以先选模特生成试衣效果，处理过程会临时上传选中的照片。生成后可选择「仅保存在本机」或「公开到衣橱」，确认公开时只分享显示的名称和效果图。衣物详情也提供单件公开入口，确认时上传所选衣物的照片、类别和颜色。公开衣橱由所有访问同一套部署的浏览器共享。
 
-Recognition, recommendations, and try-on are not connected to real AI services. The local demo uses registered Mock providers; real deployments still need authentication, data isolation, and image access controls.
+Private wardrobe data stays in the browser. The shared wardrobe displays only starter samples and explicitly published photos or outfit previews.
 
 ## 配置变量 / Configuration variables
+
+激活 `yishan-mvp` 后，在项目根目录运行 `python scripts/configure_ai.py`，可打开本地 AI 配置窗口。窗口将配置保存到 Git 忽略的 `.env`，也可以参照 `.env.example` 手动填写。
+
+保存后用 `bash scripts/start.sh` 启动或重启开发服务。这个脚本会加载 `.env`，进程已有的同名环境变量优先。直接用 Uvicorn 启动 `app.main:app` 时，服务从启动环境获取配置。
+
+选用通义千问时，衣物识别、穿搭建议和故事生成可共用一个百炼 API Key。使用工作空间密钥时，在配置窗口同时填写该工作空间的 OpenAI 兼容地址。衣物识别默认用 `qwen3-vl-plus`，建议与故事默认用 `qwen-flash`。选择照片后会自动回填可识别的属性，检查后即可保存。
 
 | 变量 / Variable | 默认值 / Default | 说明 / Description |
 | --- | --- | --- |
@@ -51,11 +57,13 @@ Recognition, recommendations, and try-on are not connected to real AI services. 
 | `YISHAN_TRYON_PROVIDER` | `mock` | 试衣 provider；必须在注册表中登记 / Try-on provider; must be registered. |
 | `YISHAN_STORY_PROVIDER` | `mock` | 故事生成 provider；必须在注册表中登记 / Story-generation provider; must be registered. |
 | `YISHAN_DATA_DIR` | `data/` | SQLite 与媒体目录 / SQLite and media directory. |
+| `YISHAN_SEED_DEMO_WARDROBE` | `1` | 开放演示衣物供浏览器首次加入衣橱。在旧版开发模式下也会导入本地后端。设为 `0` 可跳过。 |
+| `YISHAN_ENABLE_SERVER_DEMO` | `0` | 只在受信任的本地开发环境使用 `1` 并访问 `/?mode=server-demo#home`，此时会启用旧版单用户的后端保存和云 AI 流程。 |
 | `YISHAN_CHAT_ROUNDS` | `5` | 助手上下文轮数，范围 1–20 / Stylist context rounds, 1–20. |
 | `YISHAN_MAX_UPLOAD_MB` | `8` | 图片上传上限，范围 1–20 MB / Upload limit, 1–20 MB. |
 | `YISHAN_MOCK_RECOGNITION_FAIL` | `0` | 设为 `1` 模拟识别失败 / Set to `1` to simulate recognition failure. |
 | `YISHAN_MOCK_TRYON_FAIL` | `0` | 设为 `1` 模拟试衣失败 / Set to `1` to simulate try-on failure. |
-| `YISHAN_OSS_ENDPOINT` / `YISHAN_OSS_BUCKET` / `YISHAN_ALI_AK_ID` / `YISHAN_ALI_AK_SECRET` | 空 / Empty | OSS 公网图片上传配置，四项需同时设置 / Public OSS image-upload settings; all four must be set. |
+| `YISHAN_OSS_ENDPOINT` / `YISHAN_OSS_BUCKET` / `YISHAN_ALI_AK_ID` / `YISHAN_ALI_AK_SECRET` | 空 / Empty | 试衣图片的 OSS 外网域名、Bucket 和有读写权限的凭证。Bucket 可保持私有，后端向 Aidge 提供 10 分钟有效的图片链接。 |
 
 Provider configuration is validated during startup. An unregistered value raises an error listing the available values; the default behavior remains all-Mock.
 
@@ -82,14 +90,15 @@ python -m uvicorn app.main:app --app-dir backend --host 127.0.0.1 --port 8000
 
 如已有同名 Conda 环境，先确认其用途，也可以另选环境名。数据默认保存在项目的 `data/` 中，首次启动自动初始化数据库。
 
+项目自带 10 件上衣和 10 条裤子，默认在公开衣橱可见并首次加入浏览器衣橱。浏览器中的私密记录跟随当前浏览器配置，清除网站数据会删除这些记录。旧版单用户后端记录仍留在原数据目录，可在受信任的本地开发模式下访问。
+
 Windows/macOS 启动步骤尚未真机验证；`environment.lock.yml` 仅记录原 Linux 参考环境。
 
 </details>
 
 ## 后续方向
 
-- 接入真实衣物识别、穿搭建议与虚拟试衣服务。
-- 增加 AI 故事卡片生成能力。
+- 验证真实衣物识别、穿搭建议、虚拟试衣与故事生成服务。
 - 确认并实现刘看山虚拟形象方案。
 - 完善身份认证、用户数据隔离及部署方案。
 

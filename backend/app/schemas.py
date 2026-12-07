@@ -134,6 +134,8 @@ class TaskOut(BaseModel):
     status: Literal["pending", "processing", "succeeded", "failed"]
     provider: str
     is_mock: bool
+    gender: Literal["male", "female"] | None = None
+    clothing_ids: list[str] | None = None
     result_ref: str | None
     result_url: str | None
     error: str | None
@@ -262,6 +264,14 @@ class StoryGenerationCreate(Input):
 class TryOnCreate(Input):
     outfit_id: Identifier
     gender: Literal["male", "female"] = "female"
+    clothing_ids: Annotated[list[Identifier], Field(min_length=1, max_length=20)] | None = None
+
+    @field_validator("clothing_ids")
+    @classmethod
+    def unique(cls, ids):
+        if ids is not None and len(ids) != len(set(ids)):
+            raise ValueError("不能重复选择同一件衣物")
+        return ids
 
 
 class StylistInput(Input):
