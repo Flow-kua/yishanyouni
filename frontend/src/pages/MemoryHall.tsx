@@ -4,13 +4,11 @@ import type { Outfit, Page, Story } from '../types';
 import './memory-hall.css';
 
 const SAMPLE_CARDS = [
-  '/assets/memory-hall/cards/card_w_1_female.png',
   '/assets/memory-hall/cards/card_w_2_female.png',
   '/assets/memory-hall/cards/card_w_3_female.png',
   '/assets/memory-hall/cards/card_w_4_male.png',
   '/assets/memory-hall/cards/card_w_5_male.png',
   '/assets/memory-hall/cards/card_w_6_male.png',
-  '/assets/memory-hall/cards/card_q_1_female.png',
 ];
 const MONTHS = ['JANUARY', 'FEBRUARY', 'MARCH', 'APRIL', 'MAY', 'JUNE', 'JULY', 'AUGUST', 'SEPTEMBER', 'OCTOBER', 'NOVEMBER', 'DECEMBER'];
 const WEEKDAYS = ['周一', '周二', '周三', '周四', '周五', '周六', '周日'];
