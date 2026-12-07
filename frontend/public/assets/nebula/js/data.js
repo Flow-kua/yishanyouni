@@ -447,14 +447,28 @@
     return "";
   }
 
+  // 互补品类优先级：上装↔下装 最高，其次鞋/外套，再帽子/配饰
+  var CATEGORY_PRIORITY = {
+    "上衣": { "裤子": 10, "鞋": 6, "外套": 5, "帽子": 3, "配饰": 2, "其他": 1 },
+    "裤子": { "上衣": 10, "鞋": 6, "外套": 5, "帽子": 3, "配饰": 2, "其他": 1 },
+    "外套": { "上衣": 6, "裤子": 6, "鞋": 5, "帽子": 3, "配饰": 2, "其他": 1 },
+    "鞋": { "上衣": 5, "裤子": 5, "外套": 4, "帽子": 3, "配饰": 2, "其他": 1 },
+    "帽子": { "上衣": 4, "裤子": 4, "外套": 4, "鞋": 3, "配饰": 2, "其他": 1 },
+    "配饰": { "上衣": 3, "裤子": 3, "外套": 3, "鞋": 3, "帽子": 2, "其他": 1 },
+  };
+  function categoryPriority(core, item) {
+    var map = CATEGORY_PRIORITY[core.category] || {};
+    return map[item.category] || 0;
+  }
+
   function scoreItem(core, item, key) {
     var score = 0;
-    if (attrMatch(core, item, key)) score += 100;
-    score += overlap(item.style, core.style) * 9;
-    score += overlap(item.occasion, core.occasion) * 4;
-    score += overlap(item.season, core.season) * 2;
-    if (core.color_group && item.color_group === core.color_group) score += 4;
-    if (item.category !== core.category) score += 1.5;
+    if (attrMatch(core, item, key)) score += 50;
+    score += categoryPriority(core, item) * 10;
+    score += overlap(item.style, core.style) * 3;
+    score += overlap(item.occasion, core.occasion) * 3;
+    score += overlap(item.season, core.season) * 3;
+    if (core.color_group && item.color_group === core.color_group) score += 1;
     return score;
   }
 
