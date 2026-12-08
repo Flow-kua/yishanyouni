@@ -181,14 +181,28 @@ def test_adapter_failure_marks_story_failed(card_client):
     assert detail["story"]["image_url"] is None
 
 
-def test_missing_ref_images_reports_clearly(card_client, card_settings):
+def test_missing_ref_images_reports_clearly(card_client, card_settings, monkeypatch):
     card_client.app.state.story_image = FakeImage()
+    monkeypatch.setattr("app.card_image.BUILT_IN_REFERENCES", card_settings.data_dir / "missing")
     saved = outfit(card_client, key="card-noref-0001")
     (card_settings.data_dir / "card_refs" / "niannian.png").unlink()
 
     response = card_client.post(f"/api/card-images/{saved['id']}")
     assert response.status_code == 502
     assert "缺少参考图" in response.json()["error"]["message"]
+
+
+def test_bundled_references_with_optional_data_override(card_settings):
+    from app.card_image import BUILT_IN_REFERENCES, card_references
+
+    override = card_settings.data_dir / "card_refs" / "niannian.png"
+    override.parent.mkdir(parents=True)
+    override.write_bytes(image_bytes())
+    assert card_references(card_settings, "niannian") == (override, BUILT_IN_REFERENCES / "fox_turn.png")
+    for path in card_references(card_settings, "xiaoshan"):
+        with Image.open(path) as image:
+            assert image.format == "PNG"
+            image.verify()
 
 
 def test_browser_card_is_claimed_without_a_server_outfit(card_settings, monkeypatch):
