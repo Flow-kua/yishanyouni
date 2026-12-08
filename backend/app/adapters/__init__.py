@@ -4,7 +4,7 @@ from .glm import GlmRecognition
 from .glm_story import GlmStory
 from .glm_stylist import GlmStylist
 from .mock import MockRecognition, MockStory, MockStylist, MockTryOn
-from .qwen_image import QwenImage
+from .qwen_image import QwenImage, image_endpoint
 
 
 PROVIDER_REGISTRY = {
@@ -45,7 +45,7 @@ def story_image_adapter(settings):
     """记忆卡插画生成器：总开关关闭或缺 Key 时返回 None（前端降级为拼贴卡）。"""
     if not settings.qwen_image_enabled or not settings.qwen_api_key:
         return None
-    return QwenImage(settings.qwen_api_key, settings.qwen_image_model)
+    return QwenImage(settings.qwen_api_key, settings.qwen_image_model, endpoint=image_endpoint(settings.qwen_base_url))
 
 
 def providers(settings):

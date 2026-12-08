@@ -23,9 +23,15 @@ export async function generateDeviceTryOn(outfit: Outfit, clothingIds: string[],
   const { id, token } = await serverApi<{ id: string; token: string }>('/device-tryon/jobs', {
     method: 'POST', body, headers: { 'X-Device-Tryon': '1' },
   }, 60000);
-  const path = `/device-tryon/jobs/${id}`;
+  const { blob, release } = await waitForDeviceImage(`/device-tryon/jobs/${id}`, token, 5 * 60 * 1000, '试衣');
+  const task = await window.LocalWardrobe.saveTryOn(outfit.id, blob, clothingIds, gender);
+  void release();
+  return task;
+}
+
+export async function waitForDeviceImage(path: string, token: string, timeout: number, label: string) {
   const options = { headers: { 'X-Tryon-Token': token } };
-  const deadline = Date.now() + 5 * 60 * 1000;
+  const deadline = Date.now() + timeout;
   const release = () => fetch('/api' + path, { ...options, method: 'DELETE', signal: AbortSignal.timeout(5000) }).catch(() => {});
   while (Date.now() < deadline) {
     await new Promise(resolve => window.setTimeout(resolve, 1500));
@@ -35,15 +41,13 @@ export async function generateDeviceTryOn(outfit: Outfit, clothingIds: string[],
     });
     if (job?.status === 'failed') {
       void release();
-      throw new Error(job.error || '试衣未完成，请重试。');
+      throw new Error(`${label}未完成，请重试。`);
     }
     if (job?.status === 'succeeded') {
       const response = await fetch('/api' + path + '/image', { ...options, signal: AbortSignal.timeout(15000) });
-      if (!response.ok) throw new Error('试衣图读取失败，请重试。');
-      const task = await window.LocalWardrobe.saveTryOn(outfit.id, await response.blob(), clothingIds, gender);
-      void release();
-      return task;
+      if (!response.ok) throw new Error(`${label}图片读取失败，请重试。`);
+      return { blob: await response.blob(), release };
     }
   }
-  throw new Error('试衣等待超时，请重试。');
+  throw new Error(`${label}等待超时，请重试。`);
 }

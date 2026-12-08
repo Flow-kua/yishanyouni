@@ -9,7 +9,7 @@ from tempfile import TemporaryDirectory
 from threading import Lock, Timer
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, BackgroundTasks, File, Form, Header, Request, UploadFile
+from fastapi import APIRouter, BackgroundTasks, File, Form, Header, HTTPException, Request, UploadFile
 from fastapi.responses import Response
 from PIL import Image, ImageOps, UnidentifiedImageError
 
@@ -50,22 +50,30 @@ class DeviceTryOnJobs:
             self.jobs.pop(job_id, None)
 
     def execute(self, job_id, job, adapter, images, gender, categories):
-        with self.lock:
-            job.status = "processing"
-        image, error = None, None
-        try:
+        def render():
             with TemporaryDirectory(prefix="yishan-tryon-") as directory:
                 paths = [Path(directory, f"{index}.jpg") for index in range(len(images))]
                 for path, content in zip(paths, images):
                     path.write_bytes(content)
                 output = Path(directory, "result")
                 adapter.render_temporary(paths, output, gender=gender, categories=categories)
-                image = jpeg(output)
+                return jpeg(output)
+        self.execute_image(job_id, job, render, "试衣")
+
+    def execute_image(self, job_id, job, render, label):
+        with self.lock:
+            job.status = "processing"
+        image, error = None, None
+        try:
+            image = render()
+        except HTTPException as exc:
+            error = exc.detail.get("message") if isinstance(exc.detail, dict) else None
+            error = error or f"{label}未完成，请重试。"
         except TimeoutError:
-            error = "试衣服务超时，请重试。"
+            error = f"{label}服务超时，请重试。"
         except Exception as exc:
-            logging.getLogger("yishan").warning("临时试衣失败（%s，状态 %s）", type(exc).__name__, getattr(exc, "status", None))
-            error = "试衣未完成，请重试。"
+            logging.getLogger("yishan").warning("临时%s失败（%s，状态 %s）", label, type(exc).__name__, getattr(exc, "status", None))
+            error = f"{label}未完成，请重试。"
         with self.lock:
             job.status = "failed" if error else "succeeded"
             job.image, job.error = image, error
@@ -91,6 +99,19 @@ def jpeg(source):
     with io.BytesIO() as result:
         white.save(result, format="JPEG", quality=92)
         return result.getvalue()
+
+
+def read_images(files, limit):
+    images = []
+    for file in files:
+        content = file.file.read(limit + 1)
+        if len(content) > limit:
+            fail(413, "FILE_TOO_LARGE", "单张图片超过上传大小限制。")
+        try:
+            images.append(jpeg(io.BytesIO(content)))
+        except (UnidentifiedImageError, OSError, ValueError, Image.DecompressionBombError):
+            fail(415, "INVALID_IMAGE", "有图片无法读取，请更换图片。")
+    return images
 
 
 @router.get("/capabilities")
@@ -122,16 +143,7 @@ def start(
     jobs = request.app.state.device_tryon_jobs
     job_id, job = jobs.add()
     try:
-        images = []
-        limit = settings.max_upload_mb * 1024 * 1024
-        for file in files:
-            content = file.file.read(limit + 1)
-            if len(content) > limit:
-                fail(413, "FILE_TOO_LARGE", f"单张衣物照片不能超过 {settings.max_upload_mb} MB。")
-            try:
-                images.append(jpeg(io.BytesIO(content)))
-            except (UnidentifiedImageError, OSError, ValueError, Image.DecompressionBombError):
-                fail(415, "INVALID_IMAGE", "有衣物照片无法读取，请更换图片。")
+        images = read_images(files, settings.max_upload_mb * 1024 * 1024)
         background.add_task(jobs.execute, job_id, job, adapter, images, gender, categories)
     except Exception:
         jobs.remove(job_id)

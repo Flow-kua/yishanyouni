@@ -6,6 +6,8 @@
 - 角色按试衣性别判定，衣物文本来自真实 outfit 单品；
 - 预算用尽返回 429，且不调用 adapter。
 """
+from io import BytesIO
+
 import pytest
 from fastapi.testclient import TestClient
 from PIL import Image
@@ -13,7 +15,7 @@ from PIL import Image
 from app.config import Settings
 from app.db import now, uid
 from app.main import create_app
-from conftest import garment, outfit
+from conftest import garment, image_bytes, outfit
 
 
 class FakeImage:
@@ -100,7 +102,7 @@ def test_generate_writes_story_image_and_media(card_client):
 
     detail = card_client.get(f"/api/outfits/{saved['id']}").json()["data"]
     assert detail["story"]["status"] == "ready"
-    assert detail["story"]["image_url"] == data["image_ref"]
+    assert detail["story"]["image_url"] == data["image_url"]
 
 
 def test_generate_auto_creates_story_when_missing(card_client):
@@ -187,3 +189,49 @@ def test_missing_ref_images_reports_clearly(card_client, card_settings):
     response = card_client.post(f"/api/card-images/{saved['id']}")
     assert response.status_code == 502
     assert "缺少参考图" in response.json()["error"]["message"]
+
+
+def test_browser_card_is_claimed_without_a_server_outfit(card_settings, monkeypatch):
+    from app.db import connect
+
+    card_settings.enable_server_demo = False
+    card_settings.qwen_image_budget = 1
+    refs = card_settings.data_dir / "card_refs"
+    refs.mkdir(parents=True)
+    for name in ("xiaoshan.png", "fox_turn.png"):
+        (refs / name).write_bytes(image_bytes())
+
+    fake = FakeImage()
+    monkeypatch.setattr("app.routers.device_card_images.download_card", lambda _: image_bytes())
+    app = create_app(card_settings)
+    app.state.story_image = fake
+    route = "/api/device-card-images/jobs"
+    with TestClient(app) as client:
+        def request():
+            return client.post(route, data={"character": "xiaoshan", "clothes": "蓝色衬衫"},
+                               files={"files": ("tryon.png", image_bytes(), "image/png")},
+                               headers={"X-Device-Tryon": "1"})
+
+        response = request()
+        assert response.status_code == 202
+        ticket = response.json()["data"]
+        job = f"{route}/{ticket['id']}"
+        headers = {"X-Tryon-Token": ticket["token"]}
+        assert client.get(job + "/image").status_code == 404
+        assert client.get(job, headers=headers).json()["data"]["status"] == "succeeded"
+        assert "黑色蓬松短发" in fake.calls[0]["prompt"]
+        assert "蓝色衬衫" in fake.calls[0]["prompt"]
+        assert len(fake.calls[0]["references"]) == 2
+        image = client.get(job + "/image", headers=headers)
+        assert Image.open(BytesIO(image.content)).format == "JPEG"
+        assert client.delete(job, headers=headers).status_code == 204
+        assert client.get(job + "/image", headers=headers).status_code == 404
+        assert client.get("/api/public/wardrobe").json()["data"] == []
+
+        ticket = request().json()["data"]
+        second = client.get(f"{route}/{ticket['id']}", headers={"X-Tryon-Token": ticket["token"]}).json()["data"]
+        assert second["status"] == "failed" and "额度" in second["error"]
+        assert len(fake.calls) == 1
+        with connect(card_settings) as db:
+            for table in ("outfits", "stories", "media"):
+                assert db.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0] == 0

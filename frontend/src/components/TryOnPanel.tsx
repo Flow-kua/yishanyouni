@@ -143,6 +143,7 @@ export function TryOnPanel({ outfit, maxItems, onChanged, onStory }: PanelProps)
         {result && onStory && <button type="button" className="secondary" disabled={sending} onClick={onStory}>写穿搭故事</button>}
       </div>
     </form>
+    {usesDeviceWardrobe && result && onStory && <p className="fine-print">写穿搭故事会将本次搭配图片送去云端画水彩卡，成图保存在此浏览器。</p>}
     {usesDeviceWardrobe && result && (!localPreview || capabilities?.enabled === false) &&
       <PublishAction key={taskId} kind="outfit" item={outfit} disabled={sending} />}
   </section>;

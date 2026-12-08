@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { api, errorText, json } from '../services/api';
+import { api, errorText, json, usesDeviceWardrobe } from '../services/api';
+import { generateDeviceCardImage } from '../services/deviceCardImage';
 import type { Outfit, Page, Story } from '../types';
 import './memory-hall.css';
 
@@ -113,9 +114,14 @@ export function MemoryHall({ outfits, generateFor, navigate, onChanged, onOpenDe
   async function runGenerate(outfitId: string) {
     const job = ++genJob.current;
     setGenTarget(outfitId);
-    setGen('pending'); setGenError('');
+    setGen('pending'); setGenError(''); setBudgetOut(false);
     try {
-      await api<CardImageResult>(`/card-images/${outfitId}`, { method: 'POST' });
+      if (usesDeviceWardrobe) {
+        const outfit = await api<Outfit>(`/outfits/${outfitId}`);
+        await generateDeviceCardImage(outfit);
+      } else {
+        await api<CardImageResult>(`/card-images/${outfitId}`, { method: 'POST' }, 8 * 60 * 1000);
+      }
     } catch (e) {
       if (genJob.current !== job) return;
       const text = errorText(e);
@@ -126,6 +132,28 @@ export function MemoryHall({ outfits, generateFor, navigate, onChanged, onOpenDe
     }
     if (genJob.current !== job) return;
     await pollUntilReady(outfitId, job);
+  }
+
+  async function useCollage() {
+    if (!genTarget) return;
+    const outfitId = genTarget;
+    const job = ++genJob.current;
+    if (!usesDeviceWardrobe) {
+      setGen('idle'); setGenTarget(null);
+      return;
+    }
+    setGen('pending');
+    try {
+      const outfit = await api<Outfit>(`/outfits/${outfitId}`);
+      const items = outfit.items;
+      const preview = await window.LocalWardrobe.makePreview(items);
+      await window.LocalWardrobe.saveStoryImage(outfitId, preview, null);
+      if (genJob.current !== job) return;
+      setGen('idle'); setGenTarget(null); setSelectedId(outfitId); onChanged();
+    } catch (e) {
+      if (genJob.current !== job) return;
+      setGen('failed'); setGenError(errorText(e));
+    }
   }
 
   async function pollUntilReady(outfitId: string, job: number) {
@@ -223,7 +251,7 @@ export function MemoryHall({ outfits, generateFor, navigate, onChanged, onOpenDe
           <small>{genError}</small>
           <div className="mh-gen-actions">
             {!budgetOut && genTarget && <button className="primary" onClick={() => { void runGenerate(genTarget); }}>重试生成</button>}
-            <button onClick={() => { setGen('idle'); setGenTarget(null); }}>改用拼贴卡</button>
+            <button onClick={() => { void useCollage(); }}>改用拼贴卡</button>
           </div>
         </div>
       </article>}
@@ -240,9 +268,9 @@ export function MemoryHall({ outfits, generateFor, navigate, onChanged, onOpenDe
           <p className="mh-back-text">{selected.story?.content || '这一天还没有写下故事。点收藏栏里的卡片，把当时的心情记下来。'}</p>
           <span className="mh-back-quill">✒</span>
         </article>
-        {selected.story?.status !== 'ready' && !selected.story?.image_url && <button className="mh-gen-cta"
+        {(!selected.story?.image_url || (usesDeviceWardrobe && !selected.story?.character)) && <button className="mh-gen-cta"
           onClick={() => { void runGenerate(selected.id); }}>
-          ✦ 为这套穿搭画一张记忆卡
+          ✦ 使用搭配图片生成云端水彩卡
         </button>}
       </> : <button className="mh-empty-guide" onClick={() => navigate('nebula')}>
         <span>❄</span><strong>第一张记忆卡，等你亲手写下</strong>

@@ -11,7 +11,7 @@
 import base64
 import io
 import urllib.request
-from pathlib import Path
+from contextlib import contextmanager
 
 from PIL import Image
 
@@ -69,7 +69,23 @@ def _generated_count(db):
     row = db.execute(
         "SELECT COUNT(*) AS n FROM stories WHERE owner_id=? AND image_url IS NOT NULL", (OWNER,)
     ).fetchone()
-    return row["n"] if row else 0
+    local_count = db.execute("SELECT used FROM device_card_budget WHERE id=1").fetchone()
+    return row["n"] + local_count["used"]
+
+
+@contextmanager
+def reserve_device_card(settings):
+    with connect(settings) as db:
+        db.execute("BEGIN IMMEDIATE")
+        if _generated_count(db) >= settings.qwen_image_budget:
+            fail(429, "IMAGE_BUDGET_EXHAUSTED", "记忆卡插画额度已用完，可以改用拼贴卡。")
+        db.execute("UPDATE device_card_budget SET used=used+1 WHERE id=1")
+    try:
+        yield
+    except Exception:
+        with connect(settings) as db:
+            db.execute("UPDATE device_card_budget SET used=used-1 WHERE id=1")
+        raise
 
 
 def generate_card_image(settings, adapter, outfit_id, character=None):
@@ -77,7 +93,6 @@ def generate_card_image(settings, adapter, outfit_id, character=None):
     if adapter is None:
         raise RuntimeError("插画生成未启用（YISHAN_QWEN_IMAGE_ENABLED=0 或缺少 Key）")
 
-    ref_dir = Path(settings.data_dir) / "card_refs"
     with connect(settings) as db:
         outfit = outfit_view(db, outfit_id)
         task = outfit.get("tryon_task") or {}
@@ -105,30 +120,46 @@ def generate_card_image(settings, adapter, outfit_id, character=None):
                     clothing_paths.append(settings.media_dir / row["filename"])
         clothes_text = "、".join(item["name"] for item in outfit["items"]) or "简约日常穿搭"
 
+    remote_url = render_card(settings, adapter, character, clothes_text, clothing_paths)
+    return _store_remote_image(settings, remote_url), character
+
+
+def card_references(settings, character):
+    ref_dir = settings.data_dir / "card_refs"
     person_ref = ref_dir / CHARACTERS[character]["ref"]
     fox_ref = ref_dir / "fox_turn.png"
     for needed in (person_ref, fox_ref):
-        if not needed.exists():
-            raise RuntimeError(f"缺少参考图：{needed}")
+        if not needed.is_file():
+            raise RuntimeError(f"缺少参考图：{needed.name}")
+    return person_ref, fox_ref
 
+
+def render_card(settings, adapter, character, clothes_text, clothing_paths):
+    person_ref, fox_ref = card_references(settings, character)
     composite = _composite(person_ref, clothing_paths)
     prompt = PROMPT.format(
         traits=CHARACTERS[character]["traits"], pose=POSE, clothes=clothes_text, scene=SCENE,
     )
     references = [_data_uri(composite), _data_uri(Image.open(fox_ref).convert("RGB"))]
 
-    remote_url = adapter.render(prompt, references)
-    return _store_remote_image(settings, remote_url), character
+    return adapter.render(prompt, references)
 
 
 def _store_remote_image(settings, url):
     """OSS 临时 URL 必须立即下载转存，否则会过期。"""
     ref = uid()
     filename = f"{ref}.png"
+    (settings.media_dir / filename).write_bytes(download_card(url))
+    return ref
+
+
+def download_card(url):
+    limit = 20 * 1024 * 1024
     try:
         with urllib.request.urlopen(urllib.request.Request(url), timeout=180) as response:
-            data = response.read()
+            data = response.read(limit + 1)
     except Exception as error:
         raise RuntimeError(f"插画下载失败：{error}") from error
-    (settings.media_dir / filename).write_bytes(data)
-    return ref
+    if not data or len(data) > limit:
+        raise RuntimeError("插画文件大小超出限制")
+    return data

@@ -8,10 +8,20 @@
 import json
 from urllib import error as urlerror
 from urllib import request
+from urllib.parse import urlsplit
 
-DASHSCOPE = "https://dashscope.aliyuncs.com/api/v1/services/aigc/multimodal-generation/generation"
+IMAGE_PATH = "/api/v1/services/aigc/multimodal-generation/generation"
+DASHSCOPE = "https://dashscope.aliyuncs.com" + IMAGE_PATH
 FREE_MODEL = "qwen-image-3.0"
 FORBIDDEN_MODELS = {"qwen-image-2.0", "qwen-image-2.0-pro", "wan2.6-image", "wan2.6-t2i", "wan2.7-image"}
+
+
+def image_endpoint(base_url):
+    endpoint = urlsplit(base_url)
+    host = endpoint.hostname or ""
+    if endpoint.scheme == "https" and host.endswith(".maas.aliyuncs.com"):
+        return f"https://{host}{IMAGE_PATH}"
+    return DASHSCOPE
 
 
 class QwenImage:
