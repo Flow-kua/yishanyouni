@@ -115,9 +115,15 @@
     const { submission_key, ...record } = outfit;
     return {
       ...record,
+      story: await storyView(outfit.story),
       items: await Promise.all(outfit.items.map(clothingView)),
       tryon_task: await taskView(outfit.tryon_task),
     };
+  }
+
+  async function storyView(story) {
+    if (!story || !story.local_image_ref) return story;
+    return { ...story, image_url: await photoUrl(story.local_image_ref) };
   }
 
   async function clothingDraft(form) {
@@ -277,13 +283,35 @@
     });
   }
 
+  async function saveStoryImage(outfitId, blob, character) {
+    const id = randomId();
+    const previous = await write(["outfits", "photos"], async store => {
+      const outfits = store("outfits");
+      const photos = store("photos");
+      const outfit = required(await result(outfits.get(outfitId)), "这套穿搭已不存在。");
+      const story = outfit.story || emptyStory(outfit);
+      const previousRef = story.local_image_ref;
+      await result(photos.put({ id, blob }));
+      await result(outfits.put({
+        ...outfit,
+        story: { ...story, local_image_ref: id, character, status: "ready", updated_at: new Date().toISOString() },
+      }));
+      if (previousRef) await result(photos.delete(previousRef));
+      return previousRef;
+    });
+    if (previous && previewUrls.has(previous)) {
+      URL.revokeObjectURL(previewUrls.get(previous));
+      previewUrls.delete(previous);
+    }
+  }
+
   async function storyRoute(method, id, operation, body) {
     if (!id && method === "POST") {
       return changeStory(body.outfit_id, outfit => outfit.story || emptyStory(outfit));
     }
     const outfit = await storyFor(id);
     if (method === "PATCH") {
-      return changeStory(outfit.id, current => ({ ...required(current.story, "故事已移除。"), ...body }));
+      return storyView(await changeStory(outfit.id, current => ({ ...required(current.story, "故事已移除。"), ...body })));
     }
     if (method === "DELETE") return changeStory(outfit.id, () => null);
     if (operation === "generations") {
@@ -301,7 +329,7 @@
         ...required(current.story, "故事已移除。"), title: generation.title, content: generation.content,
       }));
     }
-    return outfit.story;
+    return storyView(outfit.story);
   }
 
   async function request(path, options = {}) {
@@ -376,7 +404,7 @@
   }
 
   window.LocalWardrobe = {
-    request, makePreview, saveTryOn, publish, withdraw,
+    request, makePreview, saveTryOn, saveStoryImage, publish, withdraw,
     publication: id => read("publications", id),
   };
 })();

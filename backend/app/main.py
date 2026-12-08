@@ -11,7 +11,7 @@ from .adapters import providers, story_image_adapter
 from .common import fail, ok, owned
 from .config import ROOT, Settings
 from .db import connect, initialize
-from .routers import avatar, card_images, clothes, device_tryon, outfits, public_tryon, public_wardrobe, stories, story_generations, stylist, tryon
+from .routers import avatar, card_images, clothes, device_card_images, device_tryon, outfits, public_tryon, public_wardrobe, stories, story_generations, stylist, tryon
 from .schemas import Envelope, ErrorEnvelope
 
 
@@ -81,6 +81,7 @@ def create_app(settings: Settings | None = None):
     app.include_router(public_wardrobe.router, default_response_class=JSONResponse)
     app.include_router(public_tryon.router, default_response_class=JSONResponse)
     app.include_router(device_tryon.router, default_response_class=JSONResponse)
+    app.include_router(device_card_images.router, default_response_class=JSONResponse)
     if settings.enable_server_demo:
         app.add_api_route("/api/media/{ref}", media, methods=["GET"], tags=["图片"])
         for router in (avatar.router, clothes.router, outfits.router, stories.router, story_generations.router, card_images.router, stylist.router, tryon.router):

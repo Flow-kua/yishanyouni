@@ -70,6 +70,15 @@ def task_view(row):
     }
 
 
+def story_view(row):
+    if row is None:
+        return None
+    story = dict(row)
+    if story.get("image_url"):
+        story["image_url"] = media_url(story["image_url"])
+    return story
+
+
 def outfit_view(db, item_id):
     outfit = owned(db, "outfits", item_id)
     outfit.pop("payload_hash")
@@ -77,7 +86,7 @@ def outfit_view(db, item_id):
     items = db.execute("SELECT i.*, c.deleted_at FROM outfit_items i JOIN clothes c ON c.id=i.clothing_id WHERE i.outfit_id=? ORDER BY position", (item_id,)).fetchall()
     outfit["items"] = [clothing_view(i) for i in items]
     story = db.execute("SELECT * FROM stories WHERE outfit_id=? AND owner_id=?", (item_id, OWNER)).fetchone()
-    outfit["story"] = dict(story) if story else None
+    outfit["story"] = story_view(story)
     task = db.execute("SELECT * FROM tryon_tasks WHERE outfit_id=? AND owner_id=? ORDER BY rowid DESC LIMIT 1", (item_id, OWNER)).fetchone()
     outfit["tryon_task"] = task_view(task)
     return outfit
