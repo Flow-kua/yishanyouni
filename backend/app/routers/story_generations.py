@@ -3,7 +3,7 @@ import json
 from fastapi import APIRouter, BackgroundTasks, Request
 
 from ..adapters.chat_completion import ProviderAuthenticationError
-from ..common import fail, media_url, ok, owned
+from ..common import fail, media_url, ok, owned, story_view
 from ..config import OWNER
 from ..db import connect, now, uid
 from ..schemas import Envelope, StoryAdoptIn, StoryGenerationCreate, StoryGenerationOut, StoryOut
@@ -155,4 +155,4 @@ def adopt(sid: str, body: StoryAdoptIn, request: Request):
             ((generation["title"] or "")[:120], (generation["content"] or "")[:10000], generation["card_image_ref"], now(), sid, OWNER),
         )
         story = owned(db, "stories", sid)
-    return ok(story, "已采纳故事生成结果")
+    return ok(story_view(story), "已采纳故事生成结果")

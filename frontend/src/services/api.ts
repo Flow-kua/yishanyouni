@@ -1,4 +1,4 @@
-import type { Clothing, PublicWardrobeEntry, TryOnGender, TryOnTask } from '../types';
+import type { Clothing, PublicWardrobeEntry, Story, TryOnGender, TryOnTask } from '../types';
 
 type Publication = { id: string; token: string; publicId?: string };
 
@@ -8,6 +8,7 @@ declare global {
       request: (path: string, options?: RequestInit) => Promise<unknown>;
       makePreview: (items: Clothing[]) => Promise<Blob>;
       saveTryOn: (outfitId: string, blob: Blob, clothingIds: string[], gender: TryOnGender) => Promise<TryOnTask>;
+      saveStoryImage: (outfitId: string, blob: Blob, character: Story['character']) => Promise<void>;
       publication: (id: string) => Promise<Publication | undefined>;
       publish: (id: string, info: { kind: PublicWardrobeEntry['kind']; title: string; blob: Blob; category?: string; color?: string; isTryOn?: boolean }) => Promise<PublicWardrobeEntry>;
       withdraw: (publication: Publication) => Promise<void>;

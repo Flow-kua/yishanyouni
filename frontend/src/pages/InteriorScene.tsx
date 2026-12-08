@@ -1,3 +1,4 @@
+import { LiukanshanAvatar, useAppearance } from '../features/avatar/LiukanshanAvatar';
 import { useState, type ReactNode } from 'react';
 import { Icon } from '../components/Icon';
 import { WalkingGuide } from '../components/WalkingGuide';
@@ -13,14 +14,23 @@ const scenes = {
 } as const;
 type Interior = keyof typeof scenes;
 
+function CurrentAvatar({ icon = false }: { icon?: boolean }) {
+  const look = useAppearance();
+  const [touched, setTouched] = useState(false);
+  return icon ? <span className="ice-icon av-current-icon"><LiukanshanAvatar look={look} mood={look.mood}/></span>
+    : <button type="button" className="is-guide av-current-guide" aria-label={`摸摸${look.name}`}
+        onClick={() => setTouched(true)} onAnimationEnd={e => { if (e.animationName === 'av-hop') setTouched(false); }}>
+        <span className={touched ? 'av-hop' : 'av-character-idle'}><LiukanshanAvatar look={look} mood={touched ? '惊喜' : look.mood}/></span>
+      </button>;
+}
 function Landscape({ page }: { page: Interior }) {
-  return <div className="is-landscape" aria-hidden="true">
+  return <div className="is-landscape">
     <img className="ice-crystal" src="/assets/ice-v2/effects/crystal.webp" alt=""/>
     {page === 'nebula' && <div className="is-galaxy"><i/><b/></div>}
     {page === 'liukanshan' && <><i className="is-smoke"/><i className="is-windmill">✥</i></>}
     {page === 'memories' && <i className="is-fragments">✧　✦　✧</i>}
     {page === 'community' && <i className="is-pennants">▾ ▾ ▾</i>}
-    <WalkingGuide className="is-guide" label="刘看山" />
+    {['wardrobe','memories','community'].includes(page) ? <CurrentAvatar/> : <WalkingGuide className="is-guide" label="刘看山" />}
   </div>;
 }
 export function InteriorScene({ page, navigate, children }: { page: Interior; navigate: (p: Page) => void; children: ReactNode }) {
@@ -33,7 +43,11 @@ export function InteriorScene({ page, navigate, children }: { page: Interior; na
         {page === 'nebula' && <a className="is-shortcut" href="#memories">穿搭记忆</a>}
         <button aria-expanded={notices} aria-label="通知" onClick={() => setNotices(!notices)}><img className="ice-icon" src="/assets/ice-v2/icons/bell.webp" alt="" /></button>
         {notices && <small role="status">暂无新通知</small>}
-        <button aria-label="刘看山的小窝" onClick={() => navigate('liukanshan')}><img className="ice-icon" src="/assets/ice-v2/icons/avatar.webp" alt="" /></button>
+        <button aria-label="刘看山的小窝" onClick={() => navigate('liukanshan')}>{
+          ['wardrobe', 'memories', 'community'].includes(page)
+            ? <CurrentAvatar icon />
+            : <img className="ice-icon" src="/assets/ice-v2/icons/avatar.webp" alt="" />
+        }</button>
       </div>
     </header>
     <main className="is-stage"><div className="is-atmosphere" aria-hidden="true"/><header className="is-heading"><a href="#home"><img className="ice-icon" src="/assets/ice-v2/icons/back.webp" alt="" /> 返回世界地图</a><div><h1><img className="ice-icon" src={'/assets/ice-v2/icons/' + page + '.webp'} alt=""/><span>{title}</span></h1><p>{subtitle}</p></div></header>

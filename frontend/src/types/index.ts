@@ -55,7 +55,7 @@ export interface Draft {
   error: string | null;
 }
 
-export interface Story { id: string; outfit_id: string; title: string; content: string; date: string; card_image_ref?: string | null; created_at: string; }
+export interface Story { id: string; outfit_id: string; title: string; content: string; date: string; card_image_ref?: string | null; created_at: string; updated_at?: string; favorite?: boolean; mood?: 1 | 2 | 3 | null; character?: 'niannian' | 'xiaoshan' | null; status?: 'generating' | 'ready' | 'failed'; image_url?: string | null; }
 export type TryOnGender = 'female' | 'male';
 export interface TryOnTask {
   id: string;
@@ -68,7 +68,7 @@ export interface TryOnTask {
   gender: TryOnGender | null;
   clothing_ids: string[] | null;
 }
-export interface Outfit { id: string; created_at: string; style: string; items: (Clothing & { clothing_id: string })[]; story: Story | null; tryon_task: TryOnTask | null }
+export interface Outfit { avatar_snapshot?: Record<string, unknown>; id: string; created_at: string; style: string; items: (Clothing & { clothing_id: string })[]; story: Story | null; tryon_task: TryOnTask | null }
 export interface Message { role: 'user' | 'assistant'; content: string }
 export interface Recommendation { content: string; clothing_ids: string[]; reason: string; style: string; session_id: string; is_mock: boolean; sources: { title: string; url: string }[] }
 export interface Health { status: string; max_upload_mb: number; chat_rounds: number; tryon_max_items: number | null }
