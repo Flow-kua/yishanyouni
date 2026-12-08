@@ -12,6 +12,7 @@ import base64
 import io
 import urllib.request
 from contextlib import contextmanager
+from pathlib import Path
 
 from PIL import Image
 
@@ -20,6 +21,7 @@ from .config import OWNER
 from .db import connect, uid
 
 CARD_SIDE = 1024
+BUILT_IN_REFERENCES = Path(__file__).with_name("card_refs")
 
 PROMPT = (
     "手绘水彩儿童穿搭插画，米白色水彩纸纹理背景。画面中只有一个小孩和一只宠物。"
@@ -126,12 +128,17 @@ def generate_card_image(settings, adapter, outfit_id, character=None):
 
 def card_references(settings, character):
     ref_dir = settings.data_dir / "card_refs"
-    person_ref = ref_dir / CHARACTERS[character]["ref"]
-    fox_ref = ref_dir / "fox_turn.png"
-    for needed in (person_ref, fox_ref):
-        if not needed.is_file():
-            raise RuntimeError(f"缺少参考图：{needed.name}")
-    return person_ref, fox_ref
+
+    def resolve(name):
+        custom = ref_dir / name
+        if custom.is_file():
+            return custom
+        bundled = BUILT_IN_REFERENCES / name
+        if bundled.is_file():
+            return bundled
+        raise RuntimeError(f"缺少参考图：{name}")
+
+    return resolve(CHARACTERS[character]["ref"]), resolve("fox_turn.png")
 
 
 def render_card(settings, adapter, character, clothes_text, clothing_paths):
