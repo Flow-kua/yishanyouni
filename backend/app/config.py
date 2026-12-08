@@ -31,7 +31,7 @@ class Settings:
     qwen_text_model: str = field(default_factory=lambda: setting("YISHAN_QWEN_TEXT_MODEL", "qwen-flash"))
     # 记忆卡插画生成：默认只在有免费额度的 qwen-image-3.0 上跑，模型名可用环境变量覆盖。
     qwen_image_model: str = field(default_factory=lambda: setting("YISHAN_QWEN_IMAGE_MODEL", "qwen-image-3.0"))
-    qwen_image_enabled: bool = field(default_factory=lambda: setting("YISHAN_QWEN_IMAGE_ENABLED", "0") == "1")
+    qwen_image_enabled: bool = field(default_factory=lambda: setting("YISHAN_QWEN_IMAGE_ENABLED", "1") == "1")
     qwen_image_budget: int = field(default_factory=lambda: int(setting("YISHAN_QWEN_IMAGE_BUDGET", "10")))
     recognition_provider: str = field(default_factory=lambda: setting("YISHAN_RECOGNITION_PROVIDER", "mock"))
     recognition_api_key: str = field(default_factory=lambda: setting("YISHAN_RECOGNITION_API_KEY", ""), repr=False)

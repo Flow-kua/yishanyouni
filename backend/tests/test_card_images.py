@@ -12,6 +12,7 @@ import pytest
 from fastapi.testclient import TestClient
 from PIL import Image
 
+from app.adapters import story_image_adapter
 from app.config import Settings
 from app.db import now, uid
 from app.main import create_app
@@ -67,7 +68,7 @@ def card_client(card_settings, monkeypatch):
 
 
 def test_disabled_image_adapter_returns_explicit_error(client):
-    """默认关闭：adapter 为 None，明确报错而不是静默降级到计费模型。"""
+    """缺少百炼 Key 时明确提示插画未启用。"""
     assert client.app.state.story_image is None
     saved = outfit(client, key="card-disabled-0001")
 
@@ -77,6 +78,17 @@ def test_disabled_image_adapter_returns_explicit_error(client):
 
     detail = client.get(f"/api/outfits/{saved['id']}").json()["data"]
     assert detail["story"]["status"] == "failed"
+
+
+def test_watercolor_defaults_to_on_with_a_key(settings, monkeypatch):
+    monkeypatch.setattr("app.config.FILE_SETTINGS", {})
+    monkeypatch.delenv("YISHAN_QWEN_IMAGE_ENABLED", raising=False)
+    enabled_default = Settings(data_dir=settings.data_dir, qwen_api_key="test-key")
+    assert story_image_adapter(enabled_default) is not None
+    assert story_image_adapter(Settings(data_dir=settings.data_dir, qwen_api_key="")) is None
+
+    monkeypatch.setenv("YISHAN_QWEN_IMAGE_ENABLED", "0")
+    assert story_image_adapter(Settings(data_dir=settings.data_dir, qwen_api_key="test-key")) is None
 
 
 def test_generate_writes_story_image_and_media(card_client):
